@@ -22,42 +22,7 @@ import type {
   WorkspaceTemplateSlot,
 } from "./types";
 
-export function WorkbenchStage({
-  maximized,
-  sessions,
-  galleryIndexes,
-  videoPositions,
-  globalAudioEnabled = true,
-  finishVideoBeforeAdvance = false,
-  randomVideoStart = false,
-  isUiHidden,
-  isDesktopWorkbenchCollapsed,
-  showAllInfo,
-  setMaximizedId,
-  changeGallery,
-  rememberVideoPosition,
-  rememberVideoFinished = () => undefined,
-  updateSession,
-  setViewTimerMode,
-  setViewTimerSeconds,
-  replaceLocalSessionFiles,
-  requestLocalCacheAccess,
-  openEditSource,
-  layoutMode,
-  layers,
-  activeLayerId,
-  fixedGrid,
-  visibleFixedCells,
-  selectedId,
-  openSourcePanel,
-  setSelectedId,
-  removeSession,
-  freeGridRef,
-  templateSlots,
-  freeDrag,
-  removeTemplateSlot,
-  beginFreeDrag,
-}: {
+export type WorkbenchStageProps = {
   maximized: FeedSession | null;
   sessions: FeedSession[];
   galleryIndexes: Record<string, number>;
@@ -110,7 +75,44 @@ export function WorkbenchStage({
     mode: "move" | "resize",
     targetType?: FreeDragState["targetType"],
   ) => void;
-}) {
+};
+
+export function WorkbenchStage({
+  maximized,
+  sessions,
+  galleryIndexes,
+  videoPositions,
+  globalAudioEnabled = true,
+  finishVideoBeforeAdvance = false,
+  randomVideoStart = false,
+  isUiHidden,
+  isDesktopWorkbenchCollapsed,
+  showAllInfo,
+  setMaximizedId,
+  changeGallery,
+  rememberVideoPosition,
+  rememberVideoFinished = () => undefined,
+  updateSession,
+  setViewTimerMode,
+  setViewTimerSeconds,
+  replaceLocalSessionFiles,
+  requestLocalCacheAccess,
+  openEditSource,
+  layoutMode,
+  layers,
+  activeLayerId,
+  fixedGrid,
+  visibleFixedCells,
+  selectedId,
+  openSourcePanel,
+  setSelectedId,
+  removeSession,
+  freeGridRef,
+  templateSlots,
+  freeDrag,
+  removeTemplateSlot,
+  beginFreeDrag,
+}: WorkbenchStageProps) {
   if (maximized) {
     return (
       <FocusLayout
