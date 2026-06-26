@@ -32,3 +32,12 @@ Standalone skill names map directly to either `skills/standalone/<name>/SKILL.md
 When `docs/agent/skills.md` adds or removes a skill, update this directory in
 the same change. Copy the full skill folder, not only `SKILL.md`, because skills
 may depend on bundled `references/`, `scripts/`, or `assets/`.
+
+## Size Guardrails
+
+Repo-local skills are reference copies for onboarding and fallback inspection.
+They are not app runtime code.
+
+- Do not commit archive files, release bundles, or generated package artifacts under `skills/`.
+- Prefer progressive disclosure: keep `SKILL.md` focused and move long reference material into `references/`.
+- Run `npm run skills:audit` after adding or refreshing skill copies.

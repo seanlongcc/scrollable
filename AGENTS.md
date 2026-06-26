@@ -53,6 +53,7 @@ Current package/runtime defaults:
 - The default shell may still expose system Node 18. Always run `nvm use 24` before npm commands; Next.js 16 will not run on Node 18.
 - Main scripts: `npm run dev`, `npm run build`, `npm start`, `npm run lint`, `npm run format`, `npm run format:check`, `npm run typecheck`, `npm test`, `npm run test:watch`, `npm run e2e`.
 - Supabase local scripts: `npm run supabase:start`, `npm run supabase:stop`, `npm run supabase:reset`, `npm run supabase:test`.
+- `npm run skills:audit` audits repo-local skill copies for accidental archive artifacts and large skill bodies.
 - `npm test` runs Vitest/jsdom unit tests in `frontend/`. It excludes `frontend/tests/e2e`.
 - `npm run e2e` runs Playwright desktop Chrome and iPhone 15 mobile projects and starts the dev server through `nvm use 24`. GitHub E2E sets `PLAYWRIGHT_CHROMIUM_CHANNEL=chrome` and uses the hosted runner's system Chrome, so do not add a Playwright browser install step back to CI unless the runner image changes.
 - Prettier 3.x is configured. Use `npm run format` to write formatting and `npm run format:check` for verification.
