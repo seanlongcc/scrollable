@@ -11,6 +11,7 @@ import {
   openSavedLayouts,
   stubRandomUuids,
   stubRuntimeFetch,
+  writeWorkspaceStoreForTest,
   WORKSPACE_STORAGE_KEY,
 } from "./feed-workbench-test-utils";
 
@@ -105,42 +106,39 @@ describe("FeedWorkbench Reddit source persistence", () => {
         media: [{ type: "image", url: "https://cdn.test/kept.jpg" }],
       },
     ]);
-    window.localStorage.setItem(
-      WORKSPACE_STORAGE_KEY,
-      JSON.stringify({
-        activeWorkspaceId: "workspace-1",
-        workspaces: [
-          {
-            id: "workspace-1",
-            name: "Saved reddit",
-            layers: [{ id: "layer-1", name: "Layer 1" }],
-            activeLayerId: "layer-1",
-            layoutMode: "fixed",
-            fixedGrid: { columns: 2, rows: 1 },
-            globalTimerSeconds: 10,
-            updatedAt: "2026-04-24T00:00:00.000Z",
-            sessions: [
-              {
-                id: "session-1",
-                title: "r/kpop",
-                layerId: "layer-1",
-                timerMode: "global",
-                timerSeconds: 10,
-                fixedSlot: 0,
-                freeRect: { column: 1, row: 1, columnSpan: 4, rowSpan: 4 },
-                sourceConfig: {
-                  kind: "reddit",
-                  urls: ["https://www.reddit.com/r/kpop/top/?t=week"],
-                  limit: 24,
-                  allowNsfw: true,
-                  hiddenItemIdHashes: [hiddenHash],
-                },
+    writeWorkspaceStoreForTest({
+      activeWorkspaceId: "workspace-1",
+      workspaces: [
+        {
+          id: "workspace-1",
+          name: "Saved reddit",
+          layers: [{ id: "layer-1", name: "Layer 1" }],
+          activeLayerId: "layer-1",
+          layoutMode: "fixed",
+          fixedGrid: { columns: 2, rows: 1 },
+          globalTimerSeconds: 10,
+          updatedAt: "2026-04-24T00:00:00.000Z",
+          sessions: [
+            {
+              id: "session-1",
+              title: "r/kpop",
+              layerId: "layer-1",
+              timerMode: "global",
+              timerSeconds: 10,
+              fixedSlot: 0,
+              freeRect: { column: 1, row: 1, columnSpan: 4, rowSpan: 4 },
+              sourceConfig: {
+                kind: "reddit",
+                urls: ["https://www.reddit.com/r/kpop/top/?t=week"],
+                limit: 24,
+                allowNsfw: true,
+                hiddenItemIdHashes: [hiddenHash],
               },
-            ],
-          },
-        ],
-      }),
-    );
+            },
+          ],
+        },
+      ],
+    });
 
     const user = userEvent.setup();
     render(<FeedWorkbench />);
@@ -175,42 +173,39 @@ describe("FeedWorkbench Reddit source persistence", () => {
         media: [{ type: "image", url: "https://cdn.test/kept.jpg" }],
       },
     ]);
-    window.localStorage.setItem(
-      WORKSPACE_STORAGE_KEY,
-      JSON.stringify({
-        activeWorkspaceId: "workspace-1",
-        workspaces: [
-          {
-            id: "workspace-1",
-            name: "Saved reddit",
-            layers: [{ id: "layer-1", name: "Layer 1" }],
-            activeLayerId: "layer-1",
-            layoutMode: "fixed",
-            fixedGrid: { columns: 2, rows: 1 },
-            globalTimerSeconds: 10,
-            updatedAt: "2026-04-24T00:00:00.000Z",
-            sessions: [
-              {
-                id: "session-1",
-                title: "r/kpop",
-                layerId: "layer-1",
-                timerMode: "global",
-                timerSeconds: 10,
-                fixedSlot: 0,
-                freeRect: { column: 1, row: 1, columnSpan: 4, rowSpan: 4 },
-                sourceConfig: {
-                  kind: "reddit",
-                  urls: ["https://www.reddit.com/r/kpop/top/?t=week"],
-                  limit: 24,
-                  allowNsfw: true,
-                  hiddenItemIdHashes: [hiddenHash],
-                },
+    writeWorkspaceStoreForTest({
+      activeWorkspaceId: "workspace-1",
+      workspaces: [
+        {
+          id: "workspace-1",
+          name: "Saved reddit",
+          layers: [{ id: "layer-1", name: "Layer 1" }],
+          activeLayerId: "layer-1",
+          layoutMode: "fixed",
+          fixedGrid: { columns: 2, rows: 1 },
+          globalTimerSeconds: 10,
+          updatedAt: "2026-04-24T00:00:00.000Z",
+          sessions: [
+            {
+              id: "session-1",
+              title: "r/kpop",
+              layerId: "layer-1",
+              timerMode: "global",
+              timerSeconds: 10,
+              fixedSlot: 0,
+              freeRect: { column: 1, row: 1, columnSpan: 4, rowSpan: 4 },
+              sourceConfig: {
+                kind: "reddit",
+                urls: ["https://www.reddit.com/r/kpop/top/?t=week"],
+                limit: 24,
+                allowNsfw: true,
+                hiddenItemIdHashes: [hiddenHash],
               },
-            ],
-          },
-        ],
-      }),
-    );
+            },
+          ],
+        },
+      ],
+    });
 
     const user = userEvent.setup();
     render(<FeedWorkbench />);
@@ -483,37 +478,34 @@ describe("FeedWorkbench Reddit source persistence", () => {
         ],
       },
     ]);
-    window.localStorage.setItem(
-      WORKSPACE_STORAGE_KEY,
-      JSON.stringify({
-        activeWorkspaceId: "workspace-1",
-        workspaces: [
-          {
-            id: "workspace-1",
-            name: "Saved reddit",
-            layoutMode: "fixed",
-            fixedGrid: { columns: 2, rows: 1 },
-            updatedAt: "2026-04-24T00:00:00.000Z",
-            sessions: [
-              {
-                id: "session-1",
-                title: "r/pics",
-                timerMode: "global",
-                timerSeconds: 10,
-                fixedSlot: 0,
-                freeRect: { column: 1, row: 1, columnSpan: 4, rowSpan: 4 },
-                sourceConfig: {
-                  kind: "reddit",
-                  urls: ["https://www.reddit.com/r/pics/top/?t=week"],
-                  limit: 24,
-                  allowNsfw: true,
-                },
+    writeWorkspaceStoreForTest({
+      activeWorkspaceId: "workspace-1",
+      workspaces: [
+        {
+          id: "workspace-1",
+          name: "Saved reddit",
+          layoutMode: "fixed",
+          fixedGrid: { columns: 2, rows: 1 },
+          updatedAt: "2026-04-24T00:00:00.000Z",
+          sessions: [
+            {
+              id: "session-1",
+              title: "r/pics",
+              timerMode: "global",
+              timerSeconds: 10,
+              fixedSlot: 0,
+              freeRect: { column: 1, row: 1, columnSpan: 4, rowSpan: 4 },
+              sourceConfig: {
+                kind: "reddit",
+                urls: ["https://www.reddit.com/r/pics/top/?t=week"],
+                limit: 24,
+                allowNsfw: true,
               },
-            ],
-          },
-        ],
-      }),
-    );
+            },
+          ],
+        },
+      ],
+    });
 
     const user = userEvent.setup();
     render(<FeedWorkbench />);
@@ -554,40 +546,37 @@ describe("FeedWorkbench Reddit source persistence", () => {
         ],
       },
     ]);
-    window.localStorage.setItem(
-      WORKSPACE_STORAGE_KEY,
-      JSON.stringify({
-        activeWorkspaceId: "workspace-1",
-        workspaces: [
-          {
-            id: "workspace-1",
-            name: "Saved reddit",
-            layoutMode: "fixed",
-            fixedGrid: { columns: 2, rows: 1 },
-            globalTimerSeconds: 17,
-            updatedAt: "2026-04-24T00:00:00.000Z",
-            sessions: [
-              {
-                id: "session-1",
-                title: "r/pics",
-                timerMode: "global",
-                timerSeconds: 17,
-                timerActiveIndex: 0,
-                fixedSlot: 0,
-                freeRect: { column: 1, row: 1, columnSpan: 4, rowSpan: 4 },
-                sourceConfig: {
-                  kind: "reddit",
-                  urls: [
-                    "https://www.reddit.com/r/pics/comments/abc123/runtime_gallery/",
-                  ],
-                  allowNsfw: true,
-                },
+    writeWorkspaceStoreForTest({
+      activeWorkspaceId: "workspace-1",
+      workspaces: [
+        {
+          id: "workspace-1",
+          name: "Saved reddit",
+          layoutMode: "fixed",
+          fixedGrid: { columns: 2, rows: 1 },
+          globalTimerSeconds: 17,
+          updatedAt: "2026-04-24T00:00:00.000Z",
+          sessions: [
+            {
+              id: "session-1",
+              title: "r/pics",
+              timerMode: "global",
+              timerSeconds: 17,
+              timerActiveIndex: 0,
+              fixedSlot: 0,
+              freeRect: { column: 1, row: 1, columnSpan: 4, rowSpan: 4 },
+              sourceConfig: {
+                kind: "reddit",
+                urls: [
+                  "https://www.reddit.com/r/pics/comments/abc123/runtime_gallery/",
+                ],
+                allowNsfw: true,
               },
-            ],
-          },
-        ],
-      }),
-    );
+            },
+          ],
+        },
+      ],
+    });
 
     const user = userEvent.setup();
     render(<FeedWorkbench />);
@@ -617,39 +606,36 @@ describe("FeedWorkbench Reddit source persistence", () => {
         ],
       },
     ]);
-    window.localStorage.setItem(
-      WORKSPACE_STORAGE_KEY,
-      JSON.stringify({
-        activeWorkspaceId: "workspace-1",
-        workspaces: [
-          {
-            id: "workspace-1",
-            name: "Saved reddit",
-            layoutMode: "fixed",
-            fixedGrid: { columns: 2, rows: 1 },
-            updatedAt: "2026-04-24T00:00:00.000Z",
-            sessions: [
-              {
-                id: "session-1",
-                title: "r/pics",
-                timerMode: "global",
-                timerSeconds: 10,
-                timerActiveIndex: 0,
-                fixedSlot: 0,
-                freeRect: { column: 1, row: 1, columnSpan: 4, rowSpan: 4 },
-                sourceConfig: {
-                  kind: "reddit",
-                  urls: [
-                    "https://www.reddit.com/r/pics/comments/abc123/runtime_image/",
-                  ],
-                  allowNsfw: true,
-                },
+    writeWorkspaceStoreForTest({
+      activeWorkspaceId: "workspace-1",
+      workspaces: [
+        {
+          id: "workspace-1",
+          name: "Saved reddit",
+          layoutMode: "fixed",
+          fixedGrid: { columns: 2, rows: 1 },
+          updatedAt: "2026-04-24T00:00:00.000Z",
+          sessions: [
+            {
+              id: "session-1",
+              title: "r/pics",
+              timerMode: "global",
+              timerSeconds: 10,
+              timerActiveIndex: 0,
+              fixedSlot: 0,
+              freeRect: { column: 1, row: 1, columnSpan: 4, rowSpan: 4 },
+              sourceConfig: {
+                kind: "reddit",
+                urls: [
+                  "https://www.reddit.com/r/pics/comments/abc123/runtime_image/",
+                ],
+                allowNsfw: true,
               },
-            ],
-          },
-        ],
-      }),
-    );
+            },
+          ],
+        },
+      ],
+    });
 
     const user = userEvent.setup();
     render(<FeedWorkbench />);

@@ -16,11 +16,13 @@ import {
   loadLocalFiles,
   openSavedLayouts,
   openSavedTemplates,
+  readWorkspaceTemplateStoreForTest,
   savedWorkspaceTemplate,
   stubGridBounds,
   stubObjectUrls,
   stubRandomUuids,
   stubRuntimeFetch,
+  writeWorkspaceTemplateStoreForTest,
   WORKSPACE_STORAGE_KEY,
   WORKSPACE_TEMPLATE_STORAGE_KEY,
 } from "./feed-workbench-test-utils";
@@ -101,9 +103,7 @@ describe("FeedWorkbench workspace templates", () => {
       within(dialog).getByRole("button", { name: "Save as template" }),
     );
 
-    const store = JSON.parse(
-      window.localStorage.getItem(WORKSPACE_TEMPLATE_STORAGE_KEY) ?? "{}",
-    ) as { templates: Array<{ id: string; name: string }> };
+    const store = readWorkspaceTemplateStoreForTest();
     expect(store.templates).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ name: "Untitled layout" }),
@@ -115,10 +115,9 @@ describe("FeedWorkbench workspace templates", () => {
 
   it("renames a saved template from the library more menu", async () => {
     stubRandomUuids(["blank-workspace"]);
-    window.localStorage.setItem(
-      WORKSPACE_TEMPLATE_STORAGE_KEY,
-      JSON.stringify({ templates: [savedWorkspaceTemplate()] }),
-    );
+    writeWorkspaceTemplateStoreForTest({
+      templates: [savedWorkspaceTemplate()],
+    });
 
     const user = userEvent.setup();
     render(<FeedWorkbench />);
@@ -150,18 +149,15 @@ describe("FeedWorkbench workspace templates", () => {
       within(dialog).queryByRole("checkbox", { name: "Select Poster wall" }),
     ).not.toBeInTheDocument();
 
-    const store = JSON.parse(
-      window.localStorage.getItem(WORKSPACE_TEMPLATE_STORAGE_KEY) ?? "{}",
-    ) as { templates: Array<{ id: string; name: string }> };
+    const store = readWorkspaceTemplateStoreForTest();
     expect(store.templates[0]?.name).toBe("Renamed template");
   });
 
   it("opens saved templates as empty free layout boxes", async () => {
     stubRandomUuids(["blank-workspace", "opened-template"]);
-    window.localStorage.setItem(
-      WORKSPACE_TEMPLATE_STORAGE_KEY,
-      JSON.stringify({ templates: [savedWorkspaceTemplate()] }),
-    );
+    writeWorkspaceTemplateStoreForTest({
+      templates: [savedWorkspaceTemplate()],
+    });
 
     const user = userEvent.setup();
     render(<FeedWorkbench />);
@@ -178,10 +174,9 @@ describe("FeedWorkbench workspace templates", () => {
 
   it("opens the source dialog when clicking anywhere in an empty template box", async () => {
     stubRandomUuids(["blank-workspace", "opened-template"]);
-    window.localStorage.setItem(
-      WORKSPACE_TEMPLATE_STORAGE_KEY,
-      JSON.stringify({ templates: [savedWorkspaceTemplate()] }),
-    );
+    writeWorkspaceTemplateStoreForTest({
+      templates: [savedWorkspaceTemplate()],
+    });
 
     const user = userEvent.setup();
     render(<FeedWorkbench />);
@@ -198,10 +193,9 @@ describe("FeedWorkbench workspace templates", () => {
 
   it("allows clearing template-only layouts", async () => {
     stubRandomUuids(["blank-workspace", "opened-template"]);
-    window.localStorage.setItem(
-      WORKSPACE_TEMPLATE_STORAGE_KEY,
-      JSON.stringify({ templates: [savedWorkspaceTemplate()] }),
-    );
+    writeWorkspaceTemplateStoreForTest({
+      templates: [savedWorkspaceTemplate()],
+    });
 
     const user = userEvent.setup();
     render(<FeedWorkbench />);
@@ -223,10 +217,9 @@ describe("FeedWorkbench workspace templates", () => {
 
   it("removes empty source boxes from loaded templates", async () => {
     stubRandomUuids(["blank-workspace", "opened-template"]);
-    window.localStorage.setItem(
-      WORKSPACE_TEMPLATE_STORAGE_KEY,
-      JSON.stringify({ templates: [savedWorkspaceTemplate()] }),
-    );
+    writeWorkspaceTemplateStoreForTest({
+      templates: [savedWorkspaceTemplate()],
+    });
 
     const user = userEvent.setup();
     render(<FeedWorkbench />);
@@ -247,10 +240,9 @@ describe("FeedWorkbench workspace templates", () => {
   it("moves and resizes empty source boxes from loaded templates", async () => {
     const restoreBounds = stubGridBounds();
     stubRandomUuids(["blank-workspace", "opened-template"]);
-    window.localStorage.setItem(
-      WORKSPACE_TEMPLATE_STORAGE_KEY,
-      JSON.stringify({ templates: [savedWorkspaceTemplate()] }),
-    );
+    writeWorkspaceTemplateStoreForTest({
+      templates: [savedWorkspaceTemplate()],
+    });
 
     render(<FeedWorkbench />);
 
@@ -300,10 +292,9 @@ describe("FeedWorkbench workspace templates", () => {
   it("stops moving template boxes when the drag pointer is canceled", async () => {
     const restoreBounds = stubGridBounds();
     stubRandomUuids(["blank-workspace", "opened-template"]);
-    window.localStorage.setItem(
-      WORKSPACE_TEMPLATE_STORAGE_KEY,
-      JSON.stringify({ templates: [savedWorkspaceTemplate()] }),
-    );
+    writeWorkspaceTemplateStoreForTest({
+      templates: [savedWorkspaceTemplate()],
+    });
 
     render(<FeedWorkbench />);
 
@@ -341,10 +332,9 @@ describe("FeedWorkbench workspace templates", () => {
   it("fills and restores template boxes when sources are added and removed", async () => {
     stubRuntimeFetch();
     stubRandomUuids(["blank-workspace", "opened-template", "session-1"]);
-    window.localStorage.setItem(
-      WORKSPACE_TEMPLATE_STORAGE_KEY,
-      JSON.stringify({ templates: [savedWorkspaceTemplate()] }),
-    );
+    writeWorkspaceTemplateStoreForTest({
+      templates: [savedWorkspaceTemplate()],
+    });
 
     const user = userEvent.setup();
     render(<FeedWorkbench />);
@@ -374,10 +364,9 @@ describe("FeedWorkbench workspace templates", () => {
     stubObjectUrls();
     stubRandomUuids(["opened-template", "local-item", "cache-1", "session-1"]);
     vi.mocked(isLocalFileCacheSupported).mockReturnValue(true);
-    window.localStorage.setItem(
-      WORKSPACE_TEMPLATE_STORAGE_KEY,
-      JSON.stringify({ templates: [savedWorkspaceTemplate()] }),
-    );
+    writeWorkspaceTemplateStoreForTest({
+      templates: [savedWorkspaceTemplate()],
+    });
 
     const user = userEvent.setup();
     const { unmount } = render(<FeedWorkbench />);
@@ -418,10 +407,9 @@ describe("FeedWorkbench workspace templates", () => {
   it("toolbar-added sources do not consume template boxes", async () => {
     stubRuntimeFetch();
     stubRandomUuids(["blank-workspace", "opened-template", "session-1"]);
-    window.localStorage.setItem(
-      WORKSPACE_TEMPLATE_STORAGE_KEY,
-      JSON.stringify({ templates: [savedWorkspaceTemplate()] }),
-    );
+    writeWorkspaceTemplateStoreForTest({
+      templates: [savedWorkspaceTemplate()],
+    });
 
     const user = userEvent.setup();
     render(<FeedWorkbench />);

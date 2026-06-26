@@ -19,7 +19,8 @@ import {
   stubObjectUrls,
   stubRandomUuids,
   stubRuntimeFetch,
-  WORKSPACE_SESSION_STORAGE_KEY,
+  writeWorkspaceSessionStoreForTest,
+  writeWorkspaceStoreForTest,
   WORKSPACE_STORAGE_KEY,
 } from "./feed-workbench-test-utils";
 
@@ -108,13 +109,10 @@ describe("FeedWorkbench workspaces", () => {
 
   it("keeps the Library sheet focused on saved layouts only", async () => {
     stubRandomUuids(["blank-workspace"]);
-    window.localStorage.setItem(
-      WORKSPACE_STORAGE_KEY,
-      JSON.stringify({
-        activeWorkspaceId: "saved-local",
-        workspaces: [savedLocalUploadWorkspace()],
-      }),
-    );
+    writeWorkspaceStoreForTest({
+      activeWorkspaceId: "saved-local",
+      workspaces: [savedLocalUploadWorkspace()],
+    });
 
     const user = userEvent.setup();
     render(<FeedWorkbench />);
@@ -327,13 +325,10 @@ describe("FeedWorkbench workspaces", () => {
 
   it("shows compact layer totals in saved layouts", async () => {
     stubRandomUuids(["blank-workspace"]);
-    window.localStorage.setItem(
-      WORKSPACE_STORAGE_KEY,
-      JSON.stringify({
-        activeWorkspaceId: "layered-layout",
-        workspaces: [savedLayeredWorkspace()],
-      }),
-    );
+    writeWorkspaceStoreForTest({
+      activeWorkspaceId: "layered-layout",
+      workspaces: [savedLayeredWorkspace()],
+    });
 
     const user = userEvent.setup();
     render(<FeedWorkbench />);
@@ -357,17 +352,14 @@ describe("FeedWorkbench workspaces", () => {
 
   it("lets the Library dialog own scrolling for long saved layout lists", async () => {
     stubRandomUuids(["blank-workspace"]);
-    window.localStorage.setItem(
-      WORKSPACE_STORAGE_KEY,
-      JSON.stringify({
-        activeWorkspaceId: "saved-layout-1",
-        workspaces: Array.from({ length: 8 }, (_, index) => ({
-          ...savedLocalUploadWorkspace(undefined, `Saved layout ${index + 1}`),
-          id: `saved-layout-${index + 1}`,
-          updatedAt: `2026-04-24T00:00:0${index}.000Z`,
-        })),
-      }),
-    );
+    writeWorkspaceStoreForTest({
+      activeWorkspaceId: "saved-layout-1",
+      workspaces: Array.from({ length: 8 }, (_, index) => ({
+        ...savedLocalUploadWorkspace(undefined, `Saved layout ${index + 1}`),
+        id: `saved-layout-${index + 1}`,
+        updatedAt: `2026-04-24T00:00:0${index}.000Z`,
+      })),
+    });
 
     const user = userEvent.setup();
     render(<FeedWorkbench />);
@@ -387,13 +379,10 @@ describe("FeedWorkbench workspaces", () => {
 
   it("keeps saved layouts closed when they load from local storage", async () => {
     stubRandomUuids(["blank-workspace"]);
-    window.localStorage.setItem(
-      WORKSPACE_STORAGE_KEY,
-      JSON.stringify({
-        activeWorkspaceId: "saved-local",
-        workspaces: [savedLocalUploadWorkspace()],
-      }),
-    );
+    writeWorkspaceStoreForTest({
+      activeWorkspaceId: "saved-local",
+      workspaces: [savedLocalUploadWorkspace()],
+    });
 
     render(<FeedWorkbench />);
 
@@ -407,20 +396,14 @@ describe("FeedWorkbench workspaces", () => {
 
   it("keeps saved layout tabs open across refreshes in the same browser session", async () => {
     stubRandomUuids(["blank-workspace"]);
-    window.localStorage.setItem(
-      WORKSPACE_STORAGE_KEY,
-      JSON.stringify({
-        activeWorkspaceId: "saved-local",
-        workspaces: [savedLocalUploadWorkspace()],
-      }),
-    );
-    window.sessionStorage.setItem(
-      WORKSPACE_SESSION_STORAGE_KEY,
-      JSON.stringify({
-        openWorkspaceIds: ["saved-local"],
-        activeWorkspaceId: "saved-local",
-      }),
-    );
+    writeWorkspaceStoreForTest({
+      activeWorkspaceId: "saved-local",
+      workspaces: [savedLocalUploadWorkspace()],
+    });
+    writeWorkspaceSessionStoreForTest({
+      openWorkspaceIds: ["saved-local"],
+      activeWorkspaceId: "saved-local",
+    });
 
     render(<FeedWorkbench />);
 
@@ -434,25 +417,19 @@ describe("FeedWorkbench workspaces", () => {
 
   it("restores saved layout tabs on layer one without selecting a source", async () => {
     stubRandomUuids(["blank-workspace"]);
-    window.localStorage.setItem(
-      WORKSPACE_STORAGE_KEY,
-      JSON.stringify({
-        activeWorkspaceId: "layered-layout",
-        workspaces: [
-          {
-            ...savedLayeredWorkspace(),
-            activeLayerId: "layer-2",
-          },
-        ],
-      }),
-    );
-    window.sessionStorage.setItem(
-      WORKSPACE_SESSION_STORAGE_KEY,
-      JSON.stringify({
-        openWorkspaceIds: ["layered-layout"],
-        activeWorkspaceId: "layered-layout",
-      }),
-    );
+    writeWorkspaceStoreForTest({
+      activeWorkspaceId: "layered-layout",
+      workspaces: [
+        {
+          ...savedLayeredWorkspace(),
+          activeLayerId: "layer-2",
+        },
+      ],
+    });
+    writeWorkspaceSessionStoreForTest({
+      openWorkspaceIds: ["layered-layout"],
+      activeWorkspaceId: "layered-layout",
+    });
 
     render(<FeedWorkbench />);
 
@@ -472,19 +449,16 @@ describe("FeedWorkbench workspaces", () => {
 
   it("opens multiple selected saved layouts from the compact layout popup", async () => {
     stubRandomUuids(["blank-workspace"]);
-    window.localStorage.setItem(
-      WORKSPACE_STORAGE_KEY,
-      JSON.stringify({
-        activeWorkspaceId: "saved-local",
-        workspaces: [
-          savedLocalUploadWorkspace(undefined, "Saved local"),
-          {
-            ...savedLocalUploadWorkspace(undefined, "Movie wall"),
-            id: "movie-wall",
-          },
-        ],
-      }),
-    );
+    writeWorkspaceStoreForTest({
+      activeWorkspaceId: "saved-local",
+      workspaces: [
+        savedLocalUploadWorkspace(undefined, "Saved local"),
+        {
+          ...savedLocalUploadWorkspace(undefined, "Movie wall"),
+          id: "movie-wall",
+        },
+      ],
+    });
 
     const user = userEvent.setup();
     render(<FeedWorkbench />);
@@ -626,18 +600,15 @@ describe("FeedWorkbench workspaces", () => {
 
   it("opens saved layouts on layer one without selecting a source", async () => {
     stubRandomUuids(["blank-workspace"]);
-    window.localStorage.setItem(
-      WORKSPACE_STORAGE_KEY,
-      JSON.stringify({
-        activeWorkspaceId: "layered-layout",
-        workspaces: [
-          {
-            ...savedLayeredWorkspace(),
-            activeLayerId: "layer-2",
-          },
-        ],
-      }),
-    );
+    writeWorkspaceStoreForTest({
+      activeWorkspaceId: "layered-layout",
+      workspaces: [
+        {
+          ...savedLayeredWorkspace(),
+          activeLayerId: "layer-2",
+        },
+      ],
+    });
 
     const user = userEvent.setup();
     render(<FeedWorkbench />);
@@ -662,19 +633,16 @@ describe("FeedWorkbench workspaces", () => {
 
   it("clears saved layout selections after opening selected layouts", async () => {
     stubRandomUuids(["blank-workspace"]);
-    window.localStorage.setItem(
-      WORKSPACE_STORAGE_KEY,
-      JSON.stringify({
-        activeWorkspaceId: "saved-local",
-        workspaces: [
-          savedLocalUploadWorkspace(undefined, "Saved local"),
-          {
-            ...savedLocalUploadWorkspace(undefined, "Movie wall"),
-            id: "movie-wall",
-          },
-        ],
-      }),
-    );
+    writeWorkspaceStoreForTest({
+      activeWorkspaceId: "saved-local",
+      workspaces: [
+        savedLocalUploadWorkspace(undefined, "Saved local"),
+        {
+          ...savedLocalUploadWorkspace(undefined, "Movie wall"),
+          id: "movie-wall",
+        },
+      ],
+    });
 
     const user = userEvent.setup();
     render(<FeedWorkbench />);
@@ -715,13 +683,10 @@ describe("FeedWorkbench workspaces", () => {
 
   it("gives the automatic blank layout a name that does not collide with saved layouts", async () => {
     stubRandomUuids(["blank-workspace"]);
-    window.localStorage.setItem(
-      WORKSPACE_STORAGE_KEY,
-      JSON.stringify({
-        activeWorkspaceId: "saved-local",
-        workspaces: [savedLocalUploadWorkspace(undefined, "Layout 1")],
-      }),
-    );
+    writeWorkspaceStoreForTest({
+      activeWorkspaceId: "saved-local",
+      workspaces: [savedLocalUploadWorkspace(undefined, "Layout 1")],
+    });
 
     render(<FeedWorkbench />);
 
@@ -829,38 +794,35 @@ describe("FeedWorkbench workspaces", () => {
   });
 
   it("derives the global timer from legacy saved global sessions", async () => {
-    window.localStorage.setItem(
-      WORKSPACE_STORAGE_KEY,
-      JSON.stringify({
-        activeWorkspaceId: "workspace-1",
-        workspaces: [
-          {
-            id: "workspace-1",
-            name: "Legacy saved",
-            layoutMode: "fixed",
-            fixedGrid: { columns: 2, rows: 1 },
-            updatedAt: "2026-04-24T00:00:00.000Z",
-            sessions: [
-              {
-                id: "session-1",
-                title: "r/pics",
-                timerMode: "global",
-                timerSeconds: 17,
-                fixedSlot: 0,
-                freeRect: { column: 1, row: 1, columnSpan: 4, rowSpan: 4 },
-                sourceConfig: {
-                  kind: "reddit",
-                  urls: [
-                    "https://www.reddit.com/r/pics/comments/abc123/runtime_image/",
-                  ],
-                  allowNsfw: true,
-                },
+    writeWorkspaceStoreForTest({
+      activeWorkspaceId: "workspace-1",
+      workspaces: [
+        {
+          id: "workspace-1",
+          name: "Legacy saved",
+          layoutMode: "fixed",
+          fixedGrid: { columns: 2, rows: 1 },
+          updatedAt: "2026-04-24T00:00:00.000Z",
+          sessions: [
+            {
+              id: "session-1",
+              title: "r/pics",
+              timerMode: "global",
+              timerSeconds: 17,
+              fixedSlot: 0,
+              freeRect: { column: 1, row: 1, columnSpan: 4, rowSpan: 4 },
+              sourceConfig: {
+                kind: "reddit",
+                urls: [
+                  "https://www.reddit.com/r/pics/comments/abc123/runtime_image/",
+                ],
+                allowNsfw: true,
               },
-            ],
-          },
-        ],
-      }),
-    );
+            },
+          ],
+        },
+      ],
+    });
 
     const user = userEvent.setup();
     render(<FeedWorkbench />);

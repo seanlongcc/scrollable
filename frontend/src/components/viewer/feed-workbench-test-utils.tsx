@@ -4,6 +4,10 @@ import type { ComponentProps } from "react";
 import { afterEach, beforeEach, vi } from "vitest";
 
 import type { RuntimeFeedItem } from "@/lib/feed/types";
+import type {
+  SerializedWorkspace,
+  SerializedWorkspaceTemplate,
+} from "./workbench/types";
 
 vi.mock("@/lib/local-uploads/file-cache", () => ({
   clearLocalFileCache: vi.fn(async () => undefined),
@@ -79,6 +83,56 @@ export const WORKSPACE_STORAGE_KEY = "scrollable.workspaces.v1";
 export const WORKSPACE_TEMPLATE_STORAGE_KEY =
   "scrollable.workspace-templates.v1";
 export const WORKSPACE_SESSION_STORAGE_KEY = "scrollable.workspace-session.v1";
+
+export type TestWorkspaceStore = {
+  activeWorkspaceId: string;
+  workspaces: Array<
+    Partial<SerializedWorkspace> & Pick<SerializedWorkspace, "id" | "name">
+  >;
+};
+
+export type TestWorkspaceTemplateStore = {
+  templates: SerializedWorkspaceTemplate[];
+};
+
+export type TestWorkspaceSessionStore = {
+  activeWorkspaceId: string;
+  openWorkspaceIds: string[];
+};
+
+export function writeWorkspaceStoreForTest(store: TestWorkspaceStore) {
+  window.localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(store));
+}
+
+export function readWorkspaceStoreForTest(): TestWorkspaceStore {
+  return JSON.parse(
+    window.localStorage.getItem(WORKSPACE_STORAGE_KEY) ?? "{}",
+  ) as TestWorkspaceStore;
+}
+
+export function writeWorkspaceTemplateStoreForTest(
+  store: TestWorkspaceTemplateStore,
+) {
+  window.localStorage.setItem(
+    WORKSPACE_TEMPLATE_STORAGE_KEY,
+    JSON.stringify(store),
+  );
+}
+
+export function readWorkspaceTemplateStoreForTest(): TestWorkspaceTemplateStore {
+  return JSON.parse(
+    window.localStorage.getItem(WORKSPACE_TEMPLATE_STORAGE_KEY) ?? "{}",
+  ) as TestWorkspaceTemplateStore;
+}
+
+export function writeWorkspaceSessionStoreForTest(
+  store: TestWorkspaceSessionStore,
+) {
+  window.sessionStorage.setItem(
+    WORKSPACE_SESSION_STORAGE_KEY,
+    JSON.stringify(store),
+  );
+}
 
 export function installFeedWorkbenchTestHooks() {
   beforeEach(() => {
