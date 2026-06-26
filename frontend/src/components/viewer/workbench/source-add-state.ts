@@ -35,6 +35,15 @@ export function defaultSourceAddFormState(): SourceAddFormState {
   };
 }
 
+export type SourceAddFormPatch = Partial<SourceAddFormState>;
+
+export function applySourceAddFormPatch(
+  current: SourceAddFormState,
+  patch: SourceAddFormPatch,
+): SourceAddFormState {
+  return { ...current, ...patch };
+}
+
 export function sourceAddPanelPlacement(
   fixedSlot: number | null = null,
   templateSlotId: string | null = null,

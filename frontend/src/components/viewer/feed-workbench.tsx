@@ -16,9 +16,6 @@ import type {
   FeedSession,
   FreeDragState,
   LayoutMode,
-  RedditInputMode,
-  RedditListingSort,
-  RedditTimeRange,
   RuntimeWorkspace,
   SaveKind,
   SerializedWorkspace,
@@ -29,7 +26,6 @@ import type {
   WorkspaceTemplateSlot,
 } from "./workbench/types";
 import {
-  DEFAULT_REDDIT_MEDIA_LIMIT,
   DEFAULT_TIMER_SECONDS,
   FALLBACK_INITIAL_WORKSPACE_ID,
   MAX_LAYOUT_NAME_LENGTH,
@@ -54,6 +50,11 @@ import {
   visibleFixedEmptySlots,
 } from "./workbench/selection-state";
 import { useSourceRuntimeHandlers } from "./workbench/source-runtime-handlers";
+import {
+  applySourceAddFormPatch,
+  defaultSourceAddFormState,
+  type SourceAddFormPatch,
+} from "./workbench/source-add-state";
 import { loadViewerCloudLibraryFromAccount } from "./workbench/workspace-sync-actions";
 import { useWorkspaceHandlers } from "./workbench/workspace-handler-actions";
 import { useLayoutHandlers } from "./workbench/layout-handler-actions";
@@ -108,16 +109,13 @@ export function FeedWorkbench({
     initialWorkspace.id,
   );
 
-  const [redditUrls, setRedditUrls] = useState("");
-  const [urlValue, setUrlValue] = useState("");
-  const [urlTitle, setUrlTitle] = useState("");
-  const [redditInputMode, setRedditInputMode] =
-    useState<RedditInputMode>("subreddit");
-  const [subredditName, setSubredditName] = useState("");
-  const [redditSort, setRedditSort] = useState<RedditListingSort>("top");
-  const [redditTimeRange, setRedditTimeRange] =
-    useState<RedditTimeRange>("week");
-  const [redditLimit, setRedditLimit] = useState(DEFAULT_REDDIT_MEDIA_LIMIT);
+  const [sourceAddForm, setSourceAddForm] = useState(defaultSourceAddFormState);
+  const updateSourceAddForm = useCallback((patch: SourceAddFormPatch) => {
+    setSourceAddForm((current) => applySourceAddFormPatch(current, patch));
+  }, []);
+  const resetSourceAddForm = useCallback(() => {
+    setSourceAddForm(defaultSourceAddFormState());
+  }, []);
   const [globalSeconds, setGlobalSeconds] = useState(DEFAULT_TIMER_SECONDS);
   const [globalAudioEnabled, setGlobalAudioEnabled] = useState(false);
   const [finishVideoBeforeAdvance, setFinishVideoBeforeAdvance] =
@@ -370,16 +368,10 @@ export function FeedWorkbench({
     saveLocalSourceEdit,
     hydrateRuntimeItems,
   } = useSourceRuntimeHandlers({
-    redditInputMode,
-    subredditName,
-    redditSort,
-    redditTimeRange,
-    redditUrls,
-    redditLimit,
+    sourceAddForm,
+    resetSourceAddForm,
     sourceGroupingMode,
     availableSeparateSourceSlots,
-    urlValue,
-    urlTitle,
     activeLayerId,
     globalSeconds,
     globalOrderRandomized,
@@ -396,14 +388,6 @@ export function FeedWorkbench({
     createId,
     setIsLoading,
     setIsSourceOpen,
-    setUrlValue,
-    setUrlTitle,
-    setRedditUrls,
-    setRedditInputMode,
-    setSubredditName,
-    setRedditSort,
-    setRedditTimeRange,
-    setRedditLimit,
     setSessions,
     setSelectedId,
     setEditingSourceId,
@@ -742,24 +726,10 @@ export function FeedWorkbench({
           setPendingTemplateSlotId(null);
         }
       },
-      urlValue,
-      urlTitle,
-      redditUrls,
-      redditInputMode,
-      subredditName,
-      redditSort,
-      redditTimeRange,
-      redditLimit,
+      sourceAddForm,
+      onSourceAddFormChange: updateSourceAddForm,
       isLoading,
       sourceGroupingMode,
-      setUrlValue,
-      setUrlTitle,
-      setRedditUrls,
-      setRedditInputMode,
-      setSubredditName,
-      setRedditSort,
-      setRedditTimeRange,
-      setRedditLimit,
       setSourceGroupingMode,
       openUrlSource,
       fetchRedditFeed,
