@@ -13,7 +13,9 @@ import {
   togglePaused,
   type TimerMode,
 } from "@/lib/viewer/timer";
-import { FixedGridView, FocusLayout, FreeGridView } from "./views";
+import { FixedGridView } from "./fixed-grid-view";
+import { FocusLayout } from "./focus-layout";
+import { FreeGridView } from "./free-grid-view";
 import type {
   FeedSession,
   FreeDragState,

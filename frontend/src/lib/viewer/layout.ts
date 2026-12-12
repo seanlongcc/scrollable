@@ -247,18 +247,6 @@ export function findBestAvailableFreeRects(
   return compact.length > comfortable.length ? compact : comfortable;
 }
 
-export function createPackedFreeRects(count: number): FreeRect[] {
-  const maxCells = FREE_LAYOUT_SIZE * FREE_LAYOUT_SIZE;
-  const cellCount = Math.min(Math.max(0, count), maxCells);
-
-  return Array.from({ length: cellCount }, (_, index) => ({
-    column: (index % FREE_LAYOUT_SIZE) + 1,
-    row: Math.floor(index / FREE_LAYOUT_SIZE) + 1,
-    columnSpan: 1,
-    rowSpan: 1,
-  }));
-}
-
 export function countAvailableFreeUnitRects(rects: FreeRect[]): number {
   const occupied = rects.map(createFreeRect);
   let count = 0;

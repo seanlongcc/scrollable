@@ -1,3 +1,4 @@
+import { flattenRuntimeMediaItems } from "@/lib/feed/runtime-media-items";
 import type { RuntimeFeedItem } from "@/lib/feed/types";
 import { loadLocalFiles } from "@/lib/local-uploads/file-cache";
 import type {
@@ -19,7 +20,6 @@ import {
   redditLinksTitle,
 } from "./helpers";
 import { getUploadableFiles } from "./local-sources";
-import { flattenRuntimeMediaItems } from "./runtime-media-items";
 import {
   createRedditRuntimePostCache,
   fetchRedditRuntimePostItems,

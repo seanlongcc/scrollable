@@ -1,3 +1,4 @@
+import { flattenRuntimeMediaItems } from "@/lib/feed/runtime-media-items";
 import type { RuntimeFeedItem } from "@/lib/feed/types";
 import type {
   UrlResolverHint,
@@ -11,7 +12,6 @@ import {
   type RedditRuntimePostCache,
 } from "./reddit-runtime-cache";
 import { redditLinksTitle, urlHostLabel } from "./helpers";
-import { flattenRuntimeMediaItems } from "./runtime-media-items";
 
 export function buildUrlAddSourceConfig({
   urlValue,

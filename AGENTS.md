@@ -13,7 +13,6 @@ This file is the hard-rules and orientation index. Longer reference material liv
 - `docs/agent/tools.md` - MCP/tool-server usage map.
 - `docs/agent/skills.md` - skill usage map and upstream Git links.
 - Supabase migrations and current committed specs/plans - source of truth for schema and approved work.
-- `archive/ai-artifacts/README.md` - historical AI-generated specs, plans, prompts, and mockups; reference-only, not production source of truth.
 
 ## Always-On Skills
 
@@ -169,6 +168,8 @@ Before implementation:
 1. Write or update a short product/design spec for new major features.
 2. Confirm the data persistence rules above.
 3. Create an implementation plan before touching app code.
+
+Record lasting decisions in the relevant project docs. Keep generated working plans and mockups out of version control.
 
 During implementation:
 

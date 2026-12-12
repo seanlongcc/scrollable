@@ -74,24 +74,6 @@ export function selectedActiveLayerSession({
   );
 }
 
-export function hiddenFixedSessions({
-  sessions,
-  activeLayerId,
-  layoutMode,
-  visibleFixedCells,
-}: {
-  sessions: FeedSession[];
-  activeLayerId: string;
-  layoutMode: LayoutMode;
-  visibleFixedCells: number;
-}) {
-  if (layoutMode !== "fixed") return [];
-
-  return activeLayerSessions(sessions, activeLayerId).filter(
-    (session) => session.fixedSlot >= visibleFixedCells,
-  );
-}
-
 export function visibleFixedEmptySlots({
   sessions,
   activeLayerId,

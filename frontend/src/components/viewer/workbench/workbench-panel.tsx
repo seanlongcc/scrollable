@@ -37,7 +37,7 @@ import {
   isSessionOrderRandomized,
 } from "./source-order-state";
 import type { FeedSession, LayoutMode, WorkspaceLayer } from "./types";
-import type { GlobalTimerAction } from "./workbench-toolbar";
+import type { GlobalTimerAction } from "./timer-actions";
 import { PlaybackControls } from "./workbench-playback-controls";
 import {
   ActionsSection,

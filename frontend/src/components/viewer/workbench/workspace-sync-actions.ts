@@ -25,38 +25,6 @@ export type CloudLibraryResult =
   | { status: "skipped"; reason?: string }
   | { status: "error"; error: string };
 
-export async function syncViewerSessionsToAccount({
-  workspaces,
-}: {
-  workspaces: SerializedWorkspace[];
-}): Promise<WorkspaceSyncResult> {
-  if (!getSupabaseEnv()) return { status: "skipped" };
-
-  try {
-    const supabase = await createLazySupabaseBrowserClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) return { status: "skipped" };
-
-    const { error } = await supabase.from("viewer_sessions").upsert(
-      buildViewerSessionUpsertRows({
-        workspaces,
-        userId: user.id,
-      }),
-    );
-
-    if (error) throw error;
-    return { status: "synced" };
-  } catch (error) {
-    return {
-      status: "error",
-      error: error instanceof Error ? error.message : "Account sync failed",
-    };
-  }
-}
-
 export async function loadViewerCloudLibraryFromAccount(): Promise<CloudLibraryResult> {
   if (!getSupabaseEnv()) return { status: "skipped", reason: "unconfigured" };
 
@@ -449,36 +417,4 @@ function createShareSlug() {
     .map((byte) => byte.toString(36).padStart(2, "0"))
     .join("")
     .slice(0, 18);
-}
-
-export async function syncViewerTemplatesToAccount({
-  templates,
-}: {
-  templates: SerializedWorkspaceTemplate[];
-}): Promise<WorkspaceSyncResult> {
-  if (!getSupabaseEnv()) return { status: "skipped" };
-
-  try {
-    const supabase = await createLazySupabaseBrowserClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) return { status: "skipped" };
-
-    const { error } = await supabase.from("viewer_templates").upsert(
-      buildViewerTemplateUpsertRows({
-        templates,
-        userId: user.id,
-      }),
-    );
-
-    if (error) throw error;
-    return { status: "synced" };
-  } catch (error) {
-    return {
-      status: "error",
-      error: error instanceof Error ? error.message : "Template sync failed",
-    };
-  }
 }

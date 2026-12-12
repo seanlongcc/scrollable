@@ -19,6 +19,11 @@ Planned capabilities:
 - Support saved feed configurations and workspaces.
 - Support sharing configurations/workspaces as metadata-only links.
 
+## Account and gallery access
+
+- Keep signup confirmations neutral. Do not check whether an email is registered or reveal that information in the response.
+- Limit extraction to the gallery the user supplied and cap the number of items. Respect login requirements, paywalls, DRM, and anti-bot challenges.
+
 ## Reddit And NSFW Notes
 
 When implementing Reddit integration:

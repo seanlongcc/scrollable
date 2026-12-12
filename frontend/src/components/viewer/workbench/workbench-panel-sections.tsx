@@ -36,7 +36,7 @@ import { cn } from "@/lib/utils";
 import { NumberField } from "./fields";
 import type { LayerStats } from "./selection-state";
 import type { LayoutMode, WorkspaceLayer } from "./types";
-import type { GlobalTimerAction } from "./workbench-toolbar";
+import type { GlobalTimerAction } from "./timer-actions";
 
 const sectionHeadingClass =
   "font-mono text-[10px] font-semibold tracking-normal text-muted-foreground uppercase";
