@@ -1,17 +1,17 @@
 import type { UrlResolvedRuntimeResolution, UrlSourceConfig } from "./types";
 import type { UrlResolverOptions } from "./resolver-types";
 import { titleFromUrl } from "./resolver-title";
+import { BlockedUrlError } from "./public-url";
+import { createResolverFetch } from "./resolver-network";
 
 export async function resolveMetadata(
   source: UrlSourceConfig,
   options: UrlResolverOptions,
 ): Promise<UrlResolvedRuntimeResolution | null> {
-  const fetcher = options.fetch ?? globalThis.fetch?.bind(globalThis);
-  if (!fetcher) return null;
+  const fetcher = createResolverFetch(options.fetch);
 
   try {
     const response = await fetcher(source.url, {
-      cache: "no-store",
       headers: {
         Accept: "text/html,application/xhtml+xml",
       },
@@ -38,7 +38,8 @@ export async function resolveMetadata(
       externalUrl: source.url,
       metadata,
     };
-  } catch {
+  } catch (error) {
+    if (error instanceof BlockedUrlError) throw error;
     return null;
   }
 }

@@ -3,6 +3,7 @@ import type { RuntimeMedia } from "@/lib/feed/types";
 export type OldRedditGalleryPost = {
   author?: string;
   createdAt?: string;
+  isNsfw: boolean;
   media: RuntimeMedia[];
   subreddit?: string;
   title?: string;
@@ -18,29 +19,6 @@ const IMAGE_EXTENSIONS = new Set([
   ".webp",
 ]);
 
-export async function fetchOldRedditGalleryMedia({
-  allowNsfw,
-  permalink,
-  postId,
-  userAgent,
-}: {
-  allowNsfw?: boolean;
-  permalink: string | null;
-  postId: string;
-  userAgent: string;
-}): Promise<RuntimeMedia[]> {
-  return (
-    (
-      await fetchOldRedditGalleryPost({
-        allowNsfw,
-        permalink,
-        postId,
-        userAgent,
-      })
-    )?.media ?? []
-  );
-}
-
 export async function fetchOldRedditGalleryPost({
   allowNsfw,
   permalink,
@@ -52,22 +30,27 @@ export async function fetchOldRedditGalleryPost({
   postId: string;
   userAgent: string;
 }): Promise<OldRedditGalleryPost | null> {
-  const response = await fetch(oldRedditGalleryUrl(permalink, postId), {
-    cache: "no-store",
-    headers: {
-      ...(allowNsfw ? { Cookie: "over18=1" } : {}),
-      "User-Agent": userAgent,
-    },
-  });
-
-  if (!response.ok) return null;
-
-  const html = await response.text();
+  let html: string;
+  try {
+    const response = await fetch(oldRedditGalleryUrl(permalink, postId), {
+      cache: "no-store",
+      headers: {
+        ...(allowNsfw ? { Cookie: "over18=1" } : {}),
+        "User-Agent": userAgent,
+      },
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!response.ok) return null;
+    html = await response.text();
+  } catch {
+    return null;
+  }
   const media = oldRedditGalleryHtmlToMedia(html);
 
   return {
     author: oldRedditAuthor(html),
     createdAt: oldRedditCreatedAt(html),
+    isNsfw: /\bdata-nsfw=["']true["']/i.test(html),
     media,
     subreddit: oldRedditSubreddit(html),
     title: oldRedditTitle(html),

@@ -8,6 +8,8 @@ import {
   stringValue,
 } from "./gallery-utils";
 
+const NHENTAI_API_ORIGIN = "https://nhentai.net";
+
 export async function extractNHentai(
   url: URL,
   context: GalleryContext,
@@ -35,7 +37,10 @@ async function extractNHentaiApi(
   context: GalleryContext,
   galleryId: string,
 ): Promise<GalleryExtraction | null> {
-  const v2ApiUrl = new URL(`/api/v2/galleries/${galleryId}`, url.origin);
+  const v2ApiUrl = new URL(
+    `/api/v2/galleries/${galleryId}`,
+    NHENTAI_API_ORIGIN,
+  );
   v2ApiUrl.searchParams.set("include", "pages");
   const v2Payload = await fetchJson(v2ApiUrl, context.fetcher, url, {
     apiKey: context.nhentaiApiKey,
@@ -43,7 +48,7 @@ async function extractNHentaiApi(
   const v2Extraction = nhentaiV2ApiExtraction(url, v2Payload);
   if (v2Extraction?.imageUrls.length) return v2Extraction;
 
-  const legacyApiUrl = new URL(`/api/gallery/${galleryId}`, url.origin);
+  const legacyApiUrl = new URL(`/api/gallery/${galleryId}`, NHENTAI_API_ORIGIN);
   const payload = await fetchJson(legacyApiUrl, context.fetcher, url, {
     apiKey: context.nhentaiApiKey,
   });

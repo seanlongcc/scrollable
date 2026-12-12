@@ -1,5 +1,6 @@
 import type { RuntimeFeedItem } from "@/lib/feed/types";
 import { adapterForUrl } from "./gallery-adapters";
+import { createResolverFetch } from "./resolver-network";
 import type {
   GalleryExtraction,
   GalleryResolverOptions,
@@ -26,8 +27,7 @@ export async function extractGalleryRuntimeItems(
   const adapter = adapterForUrl(url);
   if (!adapter) return [];
 
-  const fetcher = options.fetch ?? globalThis.fetch?.bind(globalThis);
-  if (!fetcher) return [];
+  const fetcher = createResolverFetch(options.fetch);
 
   try {
     const extraction = await adapter(url, {

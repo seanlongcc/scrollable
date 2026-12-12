@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 
 import type { RuntimeFeedItem, RuntimeMedia } from "@/lib/feed/types";
+import { checkPublicUrl } from "./public-url";
 import { youtubeEmbedUrlFromId } from "./youtube-embed";
 
 type YtDlpObject = Record<string, unknown>;
@@ -60,11 +61,17 @@ export async function extractYtDlpRuntimeItems(
 export async function extractYtDlpRuntimeResolution(
   url: string,
 ): Promise<YtDlpRuntimeResolution | null> {
-  if (!isHttpUrl(url)) return null;
+  let target: URL;
+  try {
+    target = new URL(url);
+    await checkPublicUrl(target);
+  } catch {
+    return null;
+  }
 
   for (const candidate of commandCandidates()) {
     try {
-      const info = await runYtDlp(candidate, url);
+      const info = await runYtDlp(candidate, target.href);
       return ytDlpInfoToRuntimeResolution(url, info);
     } catch (error) {
       if (error instanceof YtDlpUnavailableError) continue;

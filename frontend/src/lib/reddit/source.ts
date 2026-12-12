@@ -11,7 +11,14 @@ const REDDIT_LISTING_SORTS = new Set([
   "top",
   "controversial",
 ]);
-const REDDIT_TIME_RANGES = new Set(["day", "week", "month", "year", "all"]);
+const REDDIT_TIME_RANGES = new Set([
+  "hour",
+  "day",
+  "week",
+  "month",
+  "year",
+  "all",
+]);
 const REDDIT_PUBLIC_ORIGIN = "https://www.reddit.com";
 const REDDIT_PUBLIC_API_ORIGIN = "https://api.reddit.com";
 const REDDIT_OLD_ORIGIN = "https://old.reddit.com";

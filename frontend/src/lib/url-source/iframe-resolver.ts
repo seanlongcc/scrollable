@@ -1,6 +1,8 @@
 import type { UrlRuntimeResolution, UrlSourceConfig } from "./types";
 import type { UrlResolverOptions } from "./resolver-types";
 import { titleFromUrl } from "./resolver-title";
+import { BlockedUrlError } from "./public-url";
+import { createResolverFetch } from "./resolver-network";
 
 export async function resolveIframe(
   source: UrlSourceConfig,
@@ -8,24 +10,20 @@ export async function resolveIframe(
 ): Promise<UrlRuntimeResolution | null> {
   if (options.allowIframeFallback === false) return null;
 
-  const fetcher = options.fetch ?? globalThis.fetch?.bind(globalThis);
-  if (fetcher) {
-    try {
-      const response = await fetcher(source.url, {
-        method: "HEAD",
-        cache: "no-store",
-      });
-      if (response.ok && responseBlocksIframe(response)) {
-        return {
-          status: "blocked",
-          title: source.title ?? titleFromUrl(source.url) ?? "Blocked URL",
-          externalUrl: source.url,
-          reason: "url_source_frame_blocked",
-        };
-      }
-    } catch {
-      // Network/HEAD failures do not prove iframe is blocked.
+  const fetcher = createResolverFetch(options.fetch);
+  try {
+    const response = await fetcher(source.url, { method: "HEAD" });
+    if (response.ok && responseBlocksIframe(response)) {
+      return {
+        status: "blocked",
+        title: source.title ?? titleFromUrl(source.url) ?? "Blocked URL",
+        externalUrl: source.url,
+        reason: "url_source_frame_blocked",
+      };
     }
+  } catch (error) {
+    if (error instanceof BlockedUrlError) throw error;
+    // Network/HEAD failures do not prove iframe is blocked.
   }
 
   return {
