@@ -11,15 +11,13 @@ This file is the hard-rules and orientation index. Longer reference material liv
 - `docs/agent/product.md` - product intent plus Reddit/NSFW notes.
 - `docs/agent/testing.md` - detailed testing decision policy and test priorities.
 - `docs/agent/tools.md` - MCP/tool-server usage map.
-- `docs/agent/skills.md` - skill usage map.
-- `skills/` - repo-local copies of skills referenced by `docs/agent/skills.md`.
+- `docs/agent/skills.md` - skill usage map and upstream Git links.
 - Supabase migrations and current committed specs/plans - source of truth for schema and approved work.
 - `archive/ai-artifacts/README.md` - historical AI-generated specs, plans, prompts, and mockups; reference-only, not production source of truth.
 
 ## Always-On Skills
 
 - Always use the `superpowers:using-superpowers` skill for start-of-conversation skill discovery and workflow discipline.
-- Always use the `caveman` skill for user-facing replies unless the user explicitly says `stop caveman` or `normal mode`.
 - Always use the `ponytail` skill for every task/call unless the user explicitly says `stop ponytail` or `normal mode`.
 
 ## Project State
@@ -53,7 +51,6 @@ Current package/runtime defaults:
 - The default shell may still expose system Node 18. Always run `nvm use 24` before npm commands; Next.js 16 will not run on Node 18.
 - Main scripts: `npm run dev`, `npm run build`, `npm start`, `npm run lint`, `npm run format`, `npm run format:check`, `npm run typecheck`, `npm test`, `npm run test:watch`, `npm run e2e`.
 - Supabase local scripts: `npm run supabase:start`, `npm run supabase:stop`, `npm run supabase:reset`, `npm run supabase:test`.
-- `npm run skills:audit` audits repo-local skill copies for accidental archive artifacts and large skill bodies.
 - `npm test` runs Vitest/jsdom unit tests in `frontend/`. It excludes `frontend/tests/e2e`.
 - `npm run e2e` runs Playwright desktop Chrome and iPhone 15 mobile projects and starts the dev server through `nvm use 24`. GitHub E2E sets `PLAYWRIGHT_CHROMIUM_CHANNEL=chrome` and uses the hosted runner's system Chrome, so do not add a Playwright browser install step back to CI unless the runner image changes.
 - Prettier 3.x is configured. Use `npm run format` to write formatting and `npm run format:check` for verification.
@@ -265,5 +262,5 @@ Use the AGENTS.md maintenance subagent after substantial setup or workflow chang
 - Prefer Serena semantic tools for symbol discovery, references, and symbol-aware edits when changing TypeScript/React code. Use local shell tools like `rg`, `sed`, and package scripts for fast text search, docs, and verification.
 - Refresh Serena memories after substantial changes to stack, commands, architecture, testing workflow, Supabase schema/RLS, deployment, or project rules. Prefer using a background Serena memory refresh subagent during substantial work when the runtime supports non-overlapping subagents.
 - Use `impeccable` for frontend interface design, redesign, critique, audit, polish, and UI quality work.
-- When a skill is available and its trigger matches the task, read its `SKILL.md` and follow it. Use the minimal set of skills that covers the task. Prefer the repo-local copies in `skills/` for inspection and onboarding. See `docs/agent/skills.md`.
+- Use the minimal set of skills that covers the task. Read and follow each matching skill's `SKILL.md`. If a skill is unavailable locally, use the upstream `SKILL.md` linked from `docs/agent/skills.md`. Keep skill links in that guide and skill files outside the repository.
 - Supabase MCP is configured for project `ppxkvapcmblfkhregiwb`. Use it for schema inspection, migrations, RLS checks, and auth configuration when the current agent session exposes it; otherwise use Supabase CLI, local migrations, and official Supabase documentation.
