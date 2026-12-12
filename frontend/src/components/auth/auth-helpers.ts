@@ -30,11 +30,18 @@ export function toAuthErrorMessage(message: string) {
 }
 
 export function safeNextPath(value: string | null | undefined) {
-  if (!value || !value.startsWith("/") || value.startsWith("//")) {
+  if (typeof value !== "string" || !value.startsWith("/")) return "/";
+
+  if (value.startsWith("//")) return "/";
+
+  try {
+    const base = "https://app.invalid";
+    const url = new URL(value, base);
+    if (url.origin !== base || url.pathname.startsWith("//")) return "/";
+    return `${url.pathname}${url.search}${url.hash}`;
+  } catch {
     return "/";
   }
-
-  return value;
 }
 
 export function toAuthCallbackUrl(next: string) {

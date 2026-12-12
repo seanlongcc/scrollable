@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string }>;
+  searchParams: Promise<{ next?: string; error?: string }>;
 }) {
   const params = await searchParams;
 
@@ -33,6 +33,11 @@ export default async function LoginPage({
             <CardTitle>Sign in</CardTitle>
           </CardHeader>
           <CardContent className="grid gap-4">
+            {params.error === "callback" ? (
+              <p role="alert" className="text-sm text-muted-foreground">
+                Sign-in failed. Try again or request a new link.
+              </p>
+            ) : null}
             <SignInPanel next={params.next ?? "/"} />
             <Button asChild variant="outline">
               <Link href="/">Viewer</Link>
