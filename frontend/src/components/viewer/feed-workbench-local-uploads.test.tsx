@@ -13,6 +13,7 @@ import {
   selectSourceGrouping,
   stubObjectUrls,
   stubRandomUuids,
+  writeWorkspaceStoreForTest,
   WORKSPACE_STORAGE_KEY,
 } from "./feed-workbench-test-utils";
 
@@ -74,13 +75,10 @@ describe("FeedWorkbench local uploads", () => {
     stubObjectUrls();
     stubRandomUuids(["blank-workspace", "local-1"]);
     vi.stubGlobal("showOpenFilePicker", vi.fn());
-    window.localStorage.setItem(
-      WORKSPACE_STORAGE_KEY,
-      JSON.stringify({
-        activeWorkspaceId: "saved-local",
-        workspaces: [savedLocalUploadWorkspace()],
-      }),
-    );
+    writeWorkspaceStoreForTest({
+      activeWorkspaceId: "saved-local",
+      workspaces: [savedLocalUploadWorkspace()],
+    });
 
     const user = userEvent.setup();
     render(<FeedWorkbench />);
@@ -111,13 +109,10 @@ describe("FeedWorkbench local uploads", () => {
     });
 
     try {
-      window.localStorage.setItem(
-        WORKSPACE_STORAGE_KEY,
-        JSON.stringify({
-          activeWorkspaceId: "saved-local",
-          workspaces: [savedLocalUploadWorkspace()],
-        }),
-      );
+      writeWorkspaceStoreForTest({
+        activeWorkspaceId: "saved-local",
+        workspaces: [savedLocalUploadWorkspace()],
+      });
 
       const user = userEvent.setup();
       render(<FeedWorkbench />);
@@ -147,13 +142,10 @@ describe("FeedWorkbench local uploads", () => {
       status: "loaded",
       files: [new File(["a"], "cached.png", { type: "image/png" })],
     });
-    window.localStorage.setItem(
-      WORKSPACE_STORAGE_KEY,
-      JSON.stringify({
-        activeWorkspaceId: "saved-local",
-        workspaces: [savedLocalUploadWorkspace("cache-1")],
-      }),
-    );
+    writeWorkspaceStoreForTest({
+      activeWorkspaceId: "saved-local",
+      workspaces: [savedLocalUploadWorkspace("cache-1")],
+    });
 
     const user = userEvent.setup();
     render(<FeedWorkbench />);
@@ -176,13 +168,10 @@ describe("FeedWorkbench local uploads", () => {
       status: "missing",
       files: [],
     });
-    window.localStorage.setItem(
-      WORKSPACE_STORAGE_KEY,
-      JSON.stringify({
-        activeWorkspaceId: "saved-local",
-        workspaces: [savedLocalUploadWorkspace("cache-1")],
-      }),
-    );
+    writeWorkspaceStoreForTest({
+      activeWorkspaceId: "saved-local",
+      workspaces: [savedLocalUploadWorkspace("cache-1")],
+    });
 
     const user = userEvent.setup();
     render(<FeedWorkbench />);
@@ -224,13 +213,10 @@ describe("FeedWorkbench local uploads", () => {
         status: "loaded",
         files: [new File(["video"], "large.mp4", { type: "video/mp4" })],
       });
-    window.localStorage.setItem(
-      WORKSPACE_STORAGE_KEY,
-      JSON.stringify({
-        activeWorkspaceId: "saved-local",
-        workspaces: [savedLocalUploadWorkspace("cache-1")],
-      }),
-    );
+    writeWorkspaceStoreForTest({
+      activeWorkspaceId: "saved-local",
+      workspaces: [savedLocalUploadWorkspace("cache-1")],
+    });
 
     const user = userEvent.setup();
     render(<FeedWorkbench />);

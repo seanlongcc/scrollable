@@ -342,7 +342,12 @@ describe("resolveUrlSource", () => {
     expect(result.nextResolverHint).toBe("provider:yt-dlp");
     expect(fetchMock).toHaveBeenCalledWith(
       "https://weverse.io/stayc/live/3-226763714",
-      { method: "HEAD", cache: "no-store" },
+      {
+        method: "HEAD",
+        cache: "no-store",
+        redirect: "manual",
+        signal: expect.anything(),
+      },
     );
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(ytDlpResolver).toHaveBeenCalledWith(
@@ -688,6 +693,8 @@ describe("resolveUrlSource", () => {
     expect(fetchMock).toHaveBeenCalledWith(weverseUrl, {
       method: "HEAD",
       cache: "no-store",
+      redirect: "manual",
+      signal: expect.anything(),
     });
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });

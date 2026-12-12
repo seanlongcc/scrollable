@@ -233,13 +233,16 @@ export function useLayoutHandlers({
     mode: "move" | "resize",
     targetType: FreeDragState["targetType"] = "session",
   ) {
+    if (freeDrag || event.button !== 0) return;
     const bounds = freeGridRef.current?.getBoundingClientRect();
-    if (!bounds) return;
+    if (!bounds?.width || !bounds.height) return;
 
     event.preventDefault();
     event.stopPropagation();
+    event.currentTarget.setPointerCapture?.(event.pointerId);
     setSelectedId(targetType === "session" ? target.id : null);
     setFreeDrag({
+      pointerId: event.pointerId,
       id: target.id,
       targetType,
       mode,

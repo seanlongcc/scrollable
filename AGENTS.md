@@ -11,10 +11,13 @@ This file is the hard-rules and orientation index. Longer reference material liv
 - `docs/agent/product.md` - product intent plus Reddit/NSFW notes.
 - `docs/agent/testing.md` - detailed testing decision policy and test priorities.
 - `docs/agent/tools.md` - MCP/tool-server usage map.
-- `docs/agent/skills.md` - skill usage map.
-- `skills/` - repo-local copies of skills referenced by `docs/agent/skills.md`.
+- `docs/agent/skills.md` - skill usage map and upstream Git links.
 - Supabase migrations and current committed specs/plans - source of truth for schema and approved work.
-- `archive/ai-artifacts/README.md` - historical AI-generated specs, plans, prompts, and mockups; reference-only, not production source of truth.
+
+## Always-On Skills
+
+- Always use the `superpowers:using-superpowers` skill for start-of-conversation skill discovery and workflow discipline.
+- Always use the `ponytail` skill for every task/call unless the user explicitly says `stop ponytail` or `normal mode`.
 
 ## Project State
 
@@ -27,7 +30,9 @@ Current installed stack:
 - Supabase CLI 2.95.x
 - Vitest 4.x, Playwright 1.59.x, ESLint 9.x
 - Runtime arbitrary-site URL extraction uses the bundled `youtube-dl-exec` `yt-dlp` binary in production. Local overrides can use `YTDLP_PATH`, a `yt-dlp` executable on `PATH`, or `python3 -m yt_dlp`.
+- Check public HTTP(S) destinations with `url-source/public-url.ts` before URL resolution and `yt-dlp` launches. Use `createResolverFetch` for direct media, metadata, iframe and gallery requests. It validates socket addresses and redirects, strips sensitive headers across origins, and limits each fetch to 8 seconds, 5 redirects and a 2 MiB response body. The subprocess controls its own downstream requests.
 - Root `postinstall` downloads the standalone platform `yt-dlp` binary into `node_modules/youtube-dl-exec/bin` so Vercel Functions do not depend on system Python.
+- Keep the root standalone `yt-dlp` binary in Next.js output file tracing for both `/api/reddit/listing` and `/api/url/resolve`. CI and manual releases run `node scripts/check-ytdlp-bundle.mjs` after the Ubuntu build to verify the executable and both route traces.
 - Optional server-only `NHENTAI_API_KEY` for runtime nHentai gallery API requests. Store it in local/deployment secrets only, never as `NEXT_PUBLIC_*`.
 - Reddit runtime fetching intentionally does not use Reddit OAuth credentials. Server runtime skips public Reddit JSON by default for both listing URLs and direct post URLs because hosted deployments are commonly blocked; set non-secret `REDDIT_ENABLE_PUBLIC_JSON=1` only when intentionally testing the old JSON path. Runtime fallbacks use old Reddit/Redlib HTML and Reddit RSS. RSS fallback resolves Reddit-hosted `v.redd.it` videos through Reddit's public `redditmedia.com/mediaembed/<postId>` endpoint, Reddit gallery links through old Reddit gallery HTML, and external provider links such as Redgifs through the bundled runtime `yt-dlp` extractor. All paths are runtime-only.
 - Optional server-only `REDDIT_REDLIB_ORIGIN` overrides the last-resort Redlib origin(s) used when Reddit JSON/RSS and old Reddit are forbidden for pasted post URLs or listing URLs. Redlib fallback must convert media links back to original Reddit CDN URLs and remain runtime-only. Browser/workbench Reddit runtime fetching must call the app-owned `GET /api/reddit/listing` route only; do not add browser-side Reddit `.json` or JSONP fallback because Reddit is deprecating unauthenticated JSON access and browsers now surface 403 MIME/type errors in third-party contexts.
@@ -36,6 +41,7 @@ Current installed stack:
 - Reddit listing fetches try old Reddit/Redlib HTML before RSS by default. This preserves album/listing counts on deployments where RSS is partial. Set non-secret `REDDIT_LISTING_HTML_FALLBACK_FIRST=0` only when intentionally testing the older RSS-before-HTML order.
 - Reddit direct post fetches also try old Reddit/Redlib HTML before RSS by default. This prevents partial direct-post RSS feeds from truncating albums before stronger album HTML fallbacks run. Reddit URL parsing can recover valid embedded Reddit source URLs from pasted/glued text, for example when an invalid subreddit fragment is accidentally joined to a direct post URL.
 - Auth providers: email/password and Google. Reddit is a runtime content source only, not a login provider.
+- On `public.profiles`, authenticated clients may insert only `id` and `display_name` and update only `display_name`. The service role manages `is_admin` and `cloud_quota_bytes`.
 - Vercel Git integration for preview branch deployments; production deployment/promotion remains manual.
 - Mobile-first user experience
 
@@ -55,7 +61,7 @@ Current package/runtime defaults:
 - Browser tests require Linux browser dependencies in WSL; if Chromium cannot launch, report the missing shared library and do not claim browser verification passed.
 - Supabase local verification requires Docker socket access. If `supabase start` fails with Docker permission errors, report the blocker. Current Supabase local config uses API port `54321`, DB port `54322`, and Postgres major `17`.
 - GitHub Actions workflow `.github/workflows/ci-cd.yml` runs format check, ESLint, typecheck, Vitest, Next build, local Supabase DB tests, and Playwright desktop/mobile e2e on pull requests and `main`.
-- CI install steps pass the built-in `GITHUB_TOKEN` to `npm ci` so `youtube-dl-exec` can fetch the `yt-dlp` release binary without anonymous GitHub API rate-limit failures.
+- In CI and manual release workflows, set `YOUTUBE_DL_SKIP_DOWNLOAD=1` during `npm ci` to skip the redundant `youtube-dl-exec` download. Pass the built-in `GITHUB_TOKEN` so the root `postinstall` can download the standalone `yt-dlp` binary.
 - Vercel Git integration creates preview branch deployments for pull requests. `frontend/vercel.json` disables automatic deployments from `main` only, so production deployment/promotion remains a deliberate manual action. CI must not deploy or promote production from `main` or any branch.
 - GitHub Actions workflow `.github/workflows/release.yml` manually creates GitHub Releases from `main`. It requires a human-selected `vX.Y.Z` version, reruns core gates, refuses duplicate tags/releases, and prepends production URL plus commit metadata to generated release notes.
 - CI Supabase tests must stay local-only. Do not add `--linked`, `db push`, `SUPABASE_ACCESS_TOKEN`, or remote database URLs to the test workflow unless the production/staging database deployment strategy is explicitly changed.
@@ -166,6 +172,8 @@ Before implementation:
 2. Confirm the data persistence rules above.
 3. Create an implementation plan before touching app code.
 
+Record lasting decisions in the relevant project docs. Keep generated working plans and mockups out of version control.
+
 During implementation:
 
 1. Prefer existing repo patterns over new abstractions.
@@ -258,5 +266,5 @@ Use the AGENTS.md maintenance subagent after substantial setup or workflow chang
 - Prefer Serena semantic tools for symbol discovery, references, and symbol-aware edits when changing TypeScript/React code. Use local shell tools like `rg`, `sed`, and package scripts for fast text search, docs, and verification.
 - Refresh Serena memories after substantial changes to stack, commands, architecture, testing workflow, Supabase schema/RLS, deployment, or project rules. Prefer using a background Serena memory refresh subagent during substantial work when the runtime supports non-overlapping subagents.
 - Use `impeccable` for frontend interface design, redesign, critique, audit, polish, and UI quality work.
-- When a skill is available and its trigger matches the task, read its `SKILL.md` and follow it. Use the minimal set of skills that covers the task. Prefer the repo-local copies in `skills/` for inspection and onboarding. See `docs/agent/skills.md`.
+- Use the minimal set of skills that covers the task. Read and follow each matching skill's `SKILL.md`. If a skill is unavailable locally, use the upstream `SKILL.md` linked from `docs/agent/skills.md`. Keep skill links in that guide and skill files outside the repository.
 - Supabase MCP is configured for project `ppxkvapcmblfkhregiwb`. Use it for schema inspection, migrations, RLS checks, and auth configuration when the current agent session exposes it; otherwise use Supabase CLI, local migrations, and official Supabase documentation.

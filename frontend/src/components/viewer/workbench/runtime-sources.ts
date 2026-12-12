@@ -1,3 +1,4 @@
+import { flattenRuntimeMediaItems } from "@/lib/feed/runtime-media-items";
 import type { RuntimeFeedItem } from "@/lib/feed/types";
 import { loadLocalFiles } from "@/lib/local-uploads/file-cache";
 import type {
@@ -19,7 +20,6 @@ import {
   redditLinksTitle,
 } from "./helpers";
 import { getUploadableFiles } from "./local-sources";
-import { flattenRuntimeMediaItems } from "./runtime-media-items";
 import {
   createRedditRuntimePostCache,
   fetchRedditRuntimePostItems,
@@ -48,6 +48,7 @@ export type RuntimeSessionSource = {
 
 export type RuntimeHydrationResult = {
   id: string;
+  requestedSourceConfig?: PersistedSourceConfig;
   title?: string;
   items: RuntimeFeedItem[];
   allItems?: RuntimeFeedItem[];
@@ -271,9 +272,14 @@ export async function fetchLocalRuntimeItemsForSource({
   }
 
   const localFiles = getUploadableFiles(result.files);
+  const allItems = createLocalRuntimeItems(
+    localFiles,
+    sourceConfig.videoTimeRanges,
+  );
   return {
-    items: createLocalRuntimeItems(localFiles, sourceConfig.videoTimeRanges),
-    allItems: undefined,
+    items: randomizeRuntimeItems(allItems),
+    allItems,
+    isOrderRandomized: true,
     localFiles,
     localRestoreStatus: undefined,
   };
@@ -319,12 +325,14 @@ export async function hydrateRuntimeSources({
                 });
         return {
           id: session.id,
+          requestedSourceConfig: session.sourceConfig,
           ...runtimeResultForOrderMode(session, result),
         };
       } catch (error) {
         onError(session, error);
         return {
           id: session.id,
+          requestedSourceConfig: session.sourceConfig,
           items: [],
           allItems: undefined,
           urlResolution: undefined,
@@ -371,6 +379,12 @@ export function applyRuntimeHydrationResults(
   return sessions.map((session) => {
     const hydratedSession = hydratedBySession.get(session.id);
     if (!hydratedSession) return session;
+    // Session IDs can be reused across layouts. Timer updates keep the same config.
+    if (
+      hydratedSession.requestedSourceConfig &&
+      hydratedSession.requestedSourceConfig !== session.sourceConfig
+    )
+      return session;
     const orderedHydratedSession = runtimeResultForOrderMode(
       session,
       hydratedSession,

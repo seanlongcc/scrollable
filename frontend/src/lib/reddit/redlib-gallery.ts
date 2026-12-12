@@ -19,6 +19,7 @@ const REDLIB_LISTING_MEDIA_RESOLVE_CONCURRENCY = 4;
 export type RedlibGalleryPost = {
   author?: string;
   createdAt?: string;
+  isNsfw: boolean;
   media: RuntimeMedia[];
   subreddit?: string;
   title?: string;
@@ -40,9 +41,11 @@ type RedlibHtmlRequest = {
 type RedlibHtmlValidator = (html: string) => boolean;
 
 export async function fetchRedlibGalleryPost({
+  allowNsfw,
   permalink,
   userAgent,
 }: {
+  allowNsfw?: boolean;
   permalink: string;
   userAgent: string;
 }): Promise<RedlibGalleryPost | null> {
@@ -50,6 +53,7 @@ export async function fetchRedlibGalleryPost({
   if (!path) return null;
 
   return fetchRedlibGalleryPostFromOrigins({
+    allowNsfw,
     path,
     userAgent,
   });
@@ -219,9 +223,11 @@ async function redlibListingMedia(
 }
 
 async function fetchRedlibGalleryPostFromOrigins({
+  allowNsfw,
   path,
   userAgent,
 }: {
+  allowNsfw?: boolean;
   path: string;
   userAgent: string;
 }): Promise<RedlibGalleryPost | null> {
@@ -229,6 +235,7 @@ async function fetchRedlibGalleryPostFromOrigins({
     path,
     userAgent,
     redlibPostHtmlLooksUsable,
+    allowNsfw,
   );
   let bestPost: RedlibGalleryPost | null = null;
 
@@ -265,8 +272,9 @@ async function fetchRedlibListingItemsFromOrigins({
     path,
     userAgent,
     redlibListingHtmlLooksUsable,
+    allowNsfw,
   );
-  const resolveMedia = redlibListingMediaResolver(userAgent);
+  const resolveMedia = redlibListingMediaResolver(userAgent, allowNsfw);
   let bestItems: RuntimeFeedItem[] = [];
 
   while (pendingRequests.size) {
@@ -297,6 +305,7 @@ function redlibGalleryPostFromHtml(html: string): RedlibGalleryPost {
   return {
     author: redlibAuthor(html),
     createdAt: redlibCreatedAt(html),
+    isNsfw: /<small\b[^>]*class=["'][^"']*\bnsfw\b/i.test(html),
     media: redlibGalleryHtmlToMedia(html),
     subreddit: redlibSubreddit(html),
     title: redlibTitle(html),
@@ -305,24 +314,32 @@ function redlibGalleryPostFromHtml(html: string): RedlibGalleryPost {
 
 function redlibListingMediaResolver(
   userAgent: string,
+  allowNsfw?: boolean,
 ): RedlibListingMediaResolver {
-  return async ({ permalink }) =>
-    (
-      await fetchRedlibGalleryPost({
-        permalink,
-        userAgent,
-      })
-    )?.media ?? [];
+  return async ({ permalink }) => {
+    const post = await fetchRedlibGalleryPost({
+      allowNsfw,
+      permalink,
+      userAgent,
+    });
+    return post?.isNsfw && allowNsfw === false ? [] : (post?.media ?? []);
+  };
 }
 
 function startRedlibHtmlRequests(
   path: string,
   userAgent: string,
   isUsable: RedlibHtmlValidator,
+  allowNsfw?: boolean,
 ) {
+  const headers = {
+    Accept: "text/html,application/xhtml+xml",
+    ...(allowNsfw === false ? {} : { Cookie: "show_nsfw=on; blur_nsfw=off" }),
+    "User-Agent": userAgent,
+  };
   return new Set(
     redlibOrigins().map((origin) =>
-      startRedlibHtmlRequest(origin, path, userAgent, isUsable),
+      startRedlibHtmlRequest(origin, path, headers, isUsable),
     ),
   );
 }
@@ -351,7 +368,7 @@ function abortRedlibHtmlRequests(pendingRequests: Set<RedlibHtmlRequest>) {
 function startRedlibHtmlRequest(
   origin: string,
   path: string,
-  userAgent: string,
+  headers: HeadersInit,
   isUsable: RedlibHtmlValidator,
 ) {
   const controller = new AbortController();
@@ -366,11 +383,7 @@ function startRedlibHtmlRequest(
     .then(() =>
       fetch(redlibUrl(origin, path), {
         cache: "no-store",
-        headers: {
-          Accept: "text/html,application/xhtml+xml",
-          Cookie: "show_nsfw=on; blur_nsfw=off",
-          "User-Agent": userAgent,
-        },
+        headers,
         signal: controller.signal,
       }),
     )

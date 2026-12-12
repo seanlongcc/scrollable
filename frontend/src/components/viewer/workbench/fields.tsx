@@ -101,16 +101,13 @@ export function NumberField({
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === "Enter") {
-      commitDraft();
-      skipNextBlurCommitRef.current = true;
-      event.currentTarget.blur();
-    }
+    if (event.key !== "Enter" && event.key !== "Escape") return;
 
-    if (event.key === "Escape") {
-      setDraftValue(String(value));
-      event.currentTarget.blur();
-    }
+    if (event.key === "Enter") commitDraft();
+    else setDraftValue(String(value));
+
+    skipNextBlurCommitRef.current = true;
+    event.currentTarget.blur();
   }
 
   function handleBlur() {

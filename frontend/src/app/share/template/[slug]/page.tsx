@@ -57,7 +57,7 @@ export default async function SharedTemplatePage({
                   {shared.summary.boxCount} box
                   {shared.summary.boxCount === 1 ? "" : "es"}
                 </div>
-                <div>{formatBytes(shared.template.metadata_bytes)}</div>
+                <div>{formatBytes(shared.metadataBytes)}</div>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <Button asChild>

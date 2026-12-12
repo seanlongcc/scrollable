@@ -81,11 +81,11 @@ vi.mock("@/lib/supabase/browser", () => ({
     from: () => ({
       upsert: vi.fn(async () => ({ error: null })),
       select: () => ({
-        order: vi.fn(async () => ({
-          data: [],
-          error: authMocks.state.cloudError,
-        })),
         eq: () => ({
+          order: vi.fn(async () => ({
+            data: [],
+            error: authMocks.state.cloudError,
+          })),
           maybeSingle: vi.fn(async () => ({ data: null, error: null })),
         }),
       }),

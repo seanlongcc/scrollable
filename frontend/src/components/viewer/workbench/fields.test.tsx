@@ -52,6 +52,35 @@ describe("NumberField", () => {
     expect(onChange).toHaveBeenCalledWith(4);
   });
 
+  it.each(["2", "4"])(
+    "discards a deferred draft of %s on Escape",
+    async (draft) => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      const onInvalidCommit = vi.fn();
+      render(
+        <NumberField
+          label="Columns"
+          value={1}
+          min={1}
+          max={3}
+          commitOnBlur
+          onChange={onChange}
+          onInvalidCommit={onInvalidCommit}
+        />,
+      );
+
+      const input = screen.getByRole("textbox", { name: "Columns" });
+      await user.clear(input);
+      await user.type(input, `${draft}{Escape}`);
+
+      expect(onChange).not.toHaveBeenCalled();
+      expect(onInvalidCommit).not.toHaveBeenCalled();
+      expect(input).toHaveValue("1");
+      expect(input).not.toHaveFocus();
+    },
+  );
+
   it("reports invalid committed drafts before restoring the current value", async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();

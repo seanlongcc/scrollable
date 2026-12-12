@@ -21,6 +21,10 @@ import {
   REDDIT_TIME_OPTIONS,
 } from "./types";
 import type {
+  SourceAddFormPatch,
+  SourceAddFormState,
+} from "./source-add-state";
+import type {
   RedditInputMode,
   RedditListingSort,
   RedditTimeRange,
@@ -39,25 +43,11 @@ export type SourceDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   sourceKind: SourceKind;
-  urlValue: string;
-  urlTitle: string;
-  redditUrls: string;
-  redditInputMode: RedditInputMode;
-  subredditName: string;
-  redditSort: RedditListingSort;
-  redditTimeRange: RedditTimeRange;
-  redditLimit: number;
+  sourceAddForm: SourceAddFormState;
+  onSourceAddFormChange: (patch: SourceAddFormPatch) => void;
   isLoading: boolean;
   sourceGroupingMode: SourceGroupingMode;
   setSourceKind: (value: SourceKind) => void;
-  setUrlValue: (value: string) => void;
-  setUrlTitle: (value: string) => void;
-  setRedditUrls: (value: string) => void;
-  setRedditInputMode: (value: RedditInputMode) => void;
-  setSubredditName: (value: string) => void;
-  setRedditSort: (value: RedditListingSort) => void;
-  setRedditTimeRange: (value: RedditTimeRange) => void;
-  setRedditLimit: (value: number) => void;
   setSourceGroupingMode: (value: SourceGroupingMode) => void;
   openUrlSource: () => void;
   fetchRedditFeed: () => void;
@@ -72,25 +62,11 @@ export function SourceDialog({
   open,
   onOpenChange,
   sourceKind,
-  urlValue,
-  urlTitle,
-  redditUrls,
-  redditInputMode,
-  subredditName,
-  redditSort,
-  redditTimeRange,
-  redditLimit,
+  sourceAddForm,
+  onSourceAddFormChange,
   isLoading,
   sourceGroupingMode,
   setSourceKind,
-  setUrlValue,
-  setUrlTitle,
-  setRedditUrls,
-  setRedditInputMode,
-  setSubredditName,
-  setRedditSort,
-  setRedditTimeRange,
-  setRedditLimit,
   setSourceGroupingMode,
   openUrlSource,
   fetchRedditFeed,
@@ -100,6 +76,17 @@ export function SourceDialog({
   addDroppedLocalFiles,
   allowLocalFileDrop,
 }: SourceDialogProps) {
+  const {
+    urlValue,
+    urlTitle,
+    redditUrls,
+    redditInputMode,
+    subredditName,
+    redditSort,
+    redditTimeRange,
+    redditLimit,
+  } = sourceAddForm;
+
   return (
     <Dialog
       open={open}
@@ -158,7 +145,9 @@ export function SourceDialog({
                 <Textarea
                   value={urlValue}
                   disabled={isLoading}
-                  onChange={(event) => setUrlValue(event.target.value)}
+                  onChange={(event) =>
+                    onSourceAddFormChange({ urlValue: event.target.value })
+                  }
                   placeholder={`Paste one or many links, one per line.
 
 https://example.com/media-or-page`}
@@ -170,7 +159,9 @@ https://example.com/media-or-page`}
                 <Input
                   value={urlTitle}
                   disabled={isLoading}
-                  onChange={(event) => setUrlTitle(event.target.value)}
+                  onChange={(event) =>
+                    onSourceAddFormChange({ urlTitle: event.target.value })
+                  }
                   placeholder="Optional"
                   className="h-9"
                 />
@@ -273,7 +264,9 @@ https://example.com/media-or-page`}
                 ariaLabel="Reddit input mode"
                 disabled={isLoading}
                 onChange={(value) =>
-                  setRedditInputMode(value as RedditInputMode)
+                  onSourceAddFormChange({
+                    redditInputMode: value as RedditInputMode,
+                  })
                 }
               />
               {redditInputMode === "subreddit" ? (
@@ -284,7 +277,11 @@ https://example.com/media-or-page`}
                       aria-label="Subreddit name"
                       value={subredditName}
                       disabled={isLoading}
-                      onChange={(event) => setSubredditName(event.target.value)}
+                      onChange={(event) =>
+                        onSourceAddFormChange({
+                          subredditName: event.target.value,
+                        })
+                      }
                       placeholder="popular, pics, aww"
                       className="h-9 font-mono"
                     />
@@ -296,7 +293,9 @@ https://example.com/media-or-page`}
                       options={REDDIT_SORT_OPTIONS}
                       disabled={isLoading}
                       onValueChange={(value) =>
-                        setRedditSort(value as RedditListingSort)
+                        onSourceAddFormChange({
+                          redditSort: value as RedditListingSort,
+                        })
                       }
                     />
                     <LabeledSelect
@@ -308,7 +307,9 @@ https://example.com/media-or-page`}
                         (redditSort !== "top" && redditSort !== "controversial")
                       }
                       onValueChange={(value) =>
-                        setRedditTimeRange(value as RedditTimeRange)
+                        onSourceAddFormChange({
+                          redditTimeRange: value as RedditTimeRange,
+                        })
                       }
                     />
                   </div>
@@ -320,7 +321,9 @@ https://example.com/media-or-page`}
                     aria-label="Paste Reddit post or subreddit links, one per line"
                     value={redditUrls}
                     disabled={isLoading}
-                    onChange={(event) => setRedditUrls(event.target.value)}
+                    onChange={(event) =>
+                      onSourceAddFormChange({ redditUrls: event.target.value })
+                    }
                     placeholder={`Paste one or many Reddit links, one per line.
 
 https://www.reddit.com/r/pics/comments/abc123/title/
@@ -347,14 +350,16 @@ https://www.reddit.com/r/pics/top/?t=week`}
                     onChange={(event) => {
                       const nextDraft = event.target.value;
                       if (!nextDraft.trim()) {
-                        setRedditLimit(0);
+                        onSourceAddFormChange({ redditLimit: 0 });
                         return;
                       }
 
                       const next = Number(nextDraft);
                       if (!Number.isInteger(next)) return;
 
-                      setRedditLimit(clamp(next, 1, MAX_REDDIT_MEDIA_LIMIT));
+                      onSourceAddFormChange({
+                        redditLimit: clamp(next, 1, MAX_REDDIT_MEDIA_LIMIT),
+                      });
                     }}
                     className="h-9 text-center"
                   />

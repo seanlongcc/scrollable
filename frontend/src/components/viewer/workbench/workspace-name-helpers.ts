@@ -47,16 +47,16 @@ export function uniqueWorkspaceName(
 
   if (!usedNames.has(normalizeLayoutName(trimmedBase))) return trimmedBase;
 
-  let index = 2;
-  while (
-    usedNames.has(
-      normalizeLayoutName(limitLayoutName(`${trimmedBase} ${index}`)),
-    )
-  ) {
-    index += 1;
+  for (let index = 2; ; index += 1) {
+    const name = layoutNameWithSuffix(trimmedBase, ` ${index}`);
+    if (!usedNames.has(normalizeLayoutName(name))) return name;
   }
+}
 
-  return limitLayoutName(`${trimmedBase} ${index}`);
+export function layoutNameWithSuffix(base: string, suffix: string) {
+  return (
+    base.slice(0, MAX_LAYOUT_NAME_LENGTH - suffix.length).trimEnd() + suffix
+  );
 }
 
 export function hasDuplicateLayoutName(

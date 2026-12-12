@@ -11,6 +11,10 @@ import {
   type FreeRect,
 } from "./layout";
 import type { TimerMode } from "./timer";
+import {
+  templateMetadataSchema,
+  workspaceMetadataSchema,
+} from "./workspace-metadata";
 
 export const WORKSPACE_STORAGE_KEY = "scrollable.workspaces.v1";
 export const WORKSPACE_TEMPLATE_STORAGE_KEY =
@@ -275,18 +279,108 @@ export function normalizeWorkspaceLayers(layers?: WorkspaceLayer[]) {
   return normalized.length ? normalized : DEFAULT_WORKSPACE_LAYERS;
 }
 
+export function decodeWorkspace(value: unknown): SerializedWorkspace | null {
+  try {
+    const data = workspaceMetadataSchema.parse(value);
+    const workspace = serializeWorkspace({
+      ...data,
+      globalTimerSeconds:
+        data.globalTimerSeconds ??
+        data.sessions.find((session) => session.timerMode === "global")
+          ?.timerSeconds,
+    });
+    return { ...workspace, updatedAt: data.updatedAt ?? workspace.updatedAt };
+  } catch {
+    return null;
+  }
+}
+
+export function decodeWorkspaceTemplate(
+  value: unknown,
+): SerializedWorkspaceTemplate | null {
+  try {
+    const data = templateMetadataSchema.parse(value);
+    const template = serializeWorkspaceTemplate({
+      ...data,
+      templateSlots: data.slots,
+    });
+    return { ...template, updatedAt: data.updatedAt ?? template.updatedAt };
+  } catch {
+    return null;
+  }
+}
+
+export function layoutWithLocalSourcesAsEmptyBoxes(
+  workspace: SerializedWorkspace,
+): SerializedWorkspace {
+  const localSessions = workspace.sessions.filter(
+    (session) => session.sourceConfig.kind === "local",
+  );
+
+  if (localSessions.length === 0) return workspace;
+
+  const sessions = workspace.sessions.filter(
+    (session) => session.sourceConfig.kind !== "local",
+  );
+  const existingTemplateSlots = normalizeWorkspaceTemplateSlots(
+    workspace.templateSlots,
+    workspace.activeLayerId,
+  );
+
+  if (workspace.layoutMode !== "free") {
+    return {
+      ...workspace,
+      sessions,
+      ...(existingTemplateSlots.length
+        ? { templateSlots: existingTemplateSlots }
+        : {}),
+    };
+  }
+
+  const usedSlotIds = new Set(existingTemplateSlots.map((slot) => slot.id));
+  const replacementSlots = localSessions
+    .map((session) => ({
+      id: session.templateSlotId ?? session.id,
+      layerId: session.layerId ?? workspace.activeLayerId,
+      freeRect: session.freeRect,
+    }))
+    .filter((slot) => {
+      if (usedSlotIds.has(slot.id)) return false;
+      usedSlotIds.add(slot.id);
+      return true;
+    });
+  const templateSlots = normalizeWorkspaceTemplateSlots(
+    [...existingTemplateSlots, ...replacementSlots],
+    workspace.activeLayerId,
+  );
+
+  return {
+    ...workspace,
+    sessions,
+    templateSlots,
+  };
+}
+
 export function parseWorkspaceStore(
   value: string | null,
 ): WorkspaceStore | null {
   if (!value) return null;
 
   try {
-    const parsed = JSON.parse(value) as WorkspaceStore;
-    if (!Array.isArray(parsed.workspaces) || !parsed.activeWorkspaceId) {
+    const parsed: { activeWorkspaceId?: unknown; workspaces?: unknown } =
+      JSON.parse(value);
+    if (
+      !Array.isArray(parsed.workspaces) ||
+      typeof parsed.activeWorkspaceId !== "string" ||
+      !parsed.activeWorkspaceId
+    ) {
       return null;
     }
-
-    return parsed;
+    const workspaces = parsed.workspaces.flatMap(
+      (item: unknown) => decodeWorkspace(item) ?? [],
+    );
+    if (parsed.workspaces.length && !workspaces.length) return null;
+    return { activeWorkspaceId: parsed.activeWorkspaceId, workspaces };
   } catch {
     return null;
   }
@@ -298,59 +392,13 @@ export function parseWorkspaceTemplateStore(
   if (!value) return null;
 
   try {
-    const parsed = JSON.parse(value) as WorkspaceTemplateStore;
+    const parsed: { templates?: unknown } = JSON.parse(value);
     if (!Array.isArray(parsed.templates)) return null;
-
-    return {
-      templates: parsed.templates.map((template) => {
-        if (
-          typeof template.id !== "string" ||
-          !template.id.trim() ||
-          typeof template.name !== "string" ||
-          !template.name.trim() ||
-          !Array.isArray(template.slots)
-        ) {
-          throw new Error("Invalid template");
-        }
-
-        const layers = normalizeWorkspaceLayers(template.layers);
-        const activeLayerId = layers.some(
-          (layer) => layer.id === template.activeLayerId,
-        )
-          ? template.activeLayerId
-          : layers[0].id;
-        const slots = template.slots.map((slot) => {
-          if (typeof slot.id !== "string" || !slot.id.trim()) {
-            throw new Error("Invalid template slot");
-          }
-
-          return {
-            id: slot.id,
-            layerId:
-              typeof slot.layerId === "string" && slot.layerId.trim()
-                ? slot.layerId
-                : activeLayerId,
-            freeRect: createFreeRect(slot.freeRect),
-          };
-        });
-
-        return {
-          id: template.id,
-          name: template.name,
-          layers,
-          activeLayerId,
-          globalTimerSeconds:
-            typeof template.globalTimerSeconds === "number"
-              ? template.globalTimerSeconds
-              : DEFAULT_WORKSPACE_GLOBAL_TIMER_SECONDS,
-          slots,
-          updatedAt:
-            typeof template.updatedAt === "string"
-              ? template.updatedAt
-              : new Date().toISOString(),
-        };
-      }),
-    };
+    const templates = parsed.templates.flatMap(
+      (item: unknown) => decodeWorkspaceTemplate(item) ?? [],
+    );
+    if (parsed.templates.length && !templates.length) return null;
+    return { templates };
   } catch {
     return null;
   }

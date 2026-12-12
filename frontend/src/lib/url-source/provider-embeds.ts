@@ -1,3 +1,4 @@
+import { flattenRuntimeMediaItems } from "@/lib/feed/runtime-media-items";
 import { fetchRedditRuntimePostLinks } from "@/lib/reddit/client";
 import type {
   UrlResolvedRuntimeResolution,
@@ -7,7 +8,6 @@ import type {
 import { extractGalleryRuntimeItems } from "./gallery";
 import { extractYtDlpRuntimeResolution } from "./ytdlp";
 import type { UrlResolverOptions } from "./resolver-types";
-import { flattenRuntimeMediaItems } from "./resolver-runtime-items";
 import {
   isGalleryProviderUrl,
   isHitomiGalleryUrl,

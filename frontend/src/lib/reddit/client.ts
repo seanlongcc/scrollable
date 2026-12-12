@@ -4,7 +4,6 @@ import { extractYtDlpRuntimeItems } from "@/lib/url-source/ytdlp";
 import { fetchRedditMediaEmbed, isRedditHostedVideoUrl } from "./mediaembed";
 import { normalizeRedditListing } from "./normalization";
 import {
-  fetchOldRedditGalleryMedia,
   fetchOldRedditGalleryPost,
   isRedditGalleryUrl,
 } from "./oldreddit-gallery";
@@ -74,7 +73,8 @@ async function fetchRedditRuntimeSource(
   const source = parseRedditSourceUrl(sourceUrl);
   const fetchLimit = redditRuntimeFetchLimit(source, options.limit);
   let listingFallbackItems: RuntimeFeedItem[] = [];
-  let postFallbackItems: RuntimeFeedItem[] | null = null;
+  const triedPostHtmlFirst =
+    source.kind === "post" && !shouldUsePublicRedditJson();
   let sawOkResponse = false;
   let lastRetryableStatus = 502;
   let lastUnsupportedIds: string[] = [];
@@ -84,18 +84,9 @@ async function fetchRedditRuntimeSource(
     options.allowNsfw,
   );
 
-  if (source.kind === "post" && !shouldUsePublicRedditJson()) {
-    postFallbackItems = await redditSourceFallbackItems(source, {
-      allowNsfw: options.allowNsfw,
-      fetchLimit,
-      limit: options.limit,
-    });
-    if (postFallbackItems.length) {
-      return {
-        items: postFallbackItems,
-        unsupportedIds: [],
-      };
-    }
+  if (triedPostHtmlFirst) {
+    const items = await directPostHtmlItems(source, options);
+    if (items !== null) return { items, unsupportedIds: [] };
   }
 
   if (
@@ -181,13 +172,13 @@ async function fetchRedditRuntimeSource(
     };
   }
 
-  const sourceFallbackItems =
-    postFallbackItems ??
-    (await redditSourceFallbackItems(source, {
-      allowNsfw: options.allowNsfw,
-      fetchLimit,
-      limit: options.limit,
-    }));
+  const sourceFallbackItems = triedPostHtmlFirst
+    ? []
+    : await redditSourceFallbackItems(source, {
+        allowNsfw: options.allowNsfw,
+        fetchLimit,
+        limit: options.limit,
+      });
   if (sourceFallbackItems.length) {
     return {
       items: sourceFallbackItems,
@@ -299,12 +290,8 @@ async function redditSourceFallbackItems(
     limit: number;
   },
 ): Promise<RuntimeFeedItem[]> {
-  const oldRedditFallback = await oldRedditPostFallbackItem(source, {
-    allowNsfw: options.allowNsfw,
-  });
-  if (oldRedditFallback) return [oldRedditFallback];
-
-  if (source.kind !== "listing") return [];
+  if (source.kind === "post")
+    return (await directPostHtmlItems(source, options)) ?? [];
 
   const oldRedditListingItems = await fetchOldRedditListingItems({
     allowNsfw: options.allowNsfw,
@@ -326,14 +313,13 @@ async function redditSourceFallbackItems(
   return redlibListingItems.slice(0, options.limit);
 }
 
-async function oldRedditPostFallbackItem(
-  source: ParsedRedditSourceUrl,
+// An excluded post is a definitive empty result. Only null should fall through to RSS.
+async function directPostHtmlItems(
+  source: Extract<ParsedRedditSourceUrl, { kind: "post" }>,
   options: {
     allowNsfw?: boolean;
   },
-): Promise<RuntimeFeedItem | null> {
-  if (source.kind !== "post") return null;
-
+): Promise<RuntimeFeedItem[] | null> {
   const postId = redditPostIdFromUrl(source.url);
   if (!postId) return null;
 
@@ -343,25 +329,30 @@ async function oldRedditPostFallbackItem(
     postId,
     userAgent: getRedditUserAgent(),
   });
+  if (oldRedditPost?.isNsfw && options.allowNsfw === false) return [];
   const post = oldRedditPost?.media.length
     ? oldRedditPost
     : await fetchRedlibGalleryPost({
+        allowNsfw: options.allowNsfw,
         permalink: source.url,
         userAgent: getRedditUserAgent(),
       });
+  if (post?.isNsfw && options.allowNsfw === false) return [];
   if (!post?.media.length) return null;
 
-  return {
-    id: `reddit:${postId}`,
-    source: "reddit",
-    title: post.title ?? titleFromRedditPostUrl(source.url),
-    permalink: source.url,
-    author: post.author,
-    subreddit: post.subreddit ?? source.subreddit ?? "reddit",
-    isNsfw: false,
-    createdAt: post.createdAt ?? new Date().toISOString(),
-    media: post.media,
-  };
+  return [
+    {
+      id: `reddit:${postId}`,
+      source: "reddit",
+      title: post.title ?? titleFromRedditPostUrl(source.url),
+      permalink: source.url,
+      author: post.author,
+      subreddit: post.subreddit ?? source.subreddit ?? "reddit",
+      isNsfw: oldRedditPost?.isNsfw || post.isNsfw,
+      createdAt: post.createdAt ?? new Date().toISOString(),
+      media: post.media,
+    },
+  ];
 }
 
 async function resolveRedditRssMedia({
@@ -380,21 +371,25 @@ async function resolveRedditRssMedia({
 
   if (postId && isRedditGalleryUrl(url)) {
     const userAgent = getRedditUserAgent();
-    const oldRedditMedia = await fetchOldRedditGalleryMedia({
+    const oldRedditPost = await fetchOldRedditGalleryPost({
       allowNsfw,
       permalink,
       postId,
       userAgent,
     });
-    if (oldRedditMedia.length) return oldRedditMedia;
+    if (oldRedditPost?.isNsfw && allowNsfw === false) return [];
+    if (oldRedditPost?.media.length) return oldRedditPost.media;
 
     if (!permalink) return [];
     const redlibPost = await fetchRedlibGalleryPost({
+      allowNsfw,
       permalink,
       userAgent,
     });
 
-    return redlibPost?.media ?? [];
+    return redlibPost?.isNsfw && allowNsfw === false
+      ? []
+      : (redlibPost?.media ?? []);
   }
 
   if (isRedditUrl(url)) return [];

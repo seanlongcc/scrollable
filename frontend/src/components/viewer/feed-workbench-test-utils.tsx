@@ -4,6 +4,10 @@ import type { ComponentProps } from "react";
 import { afterEach, beforeEach, vi } from "vitest";
 
 import type { RuntimeFeedItem } from "@/lib/feed/types";
+import type {
+  SerializedWorkspace,
+  SerializedWorkspaceTemplate,
+} from "./workbench/types";
 
 vi.mock("@/lib/local-uploads/file-cache", () => ({
   clearLocalFileCache: vi.fn(async () => undefined),
@@ -79,6 +83,56 @@ export const WORKSPACE_STORAGE_KEY = "scrollable.workspaces.v1";
 export const WORKSPACE_TEMPLATE_STORAGE_KEY =
   "scrollable.workspace-templates.v1";
 export const WORKSPACE_SESSION_STORAGE_KEY = "scrollable.workspace-session.v1";
+
+export type TestWorkspaceStore = {
+  activeWorkspaceId: string;
+  workspaces: Array<
+    Partial<SerializedWorkspace> & Pick<SerializedWorkspace, "id" | "name">
+  >;
+};
+
+export type TestWorkspaceTemplateStore = {
+  templates: SerializedWorkspaceTemplate[];
+};
+
+export type TestWorkspaceSessionStore = {
+  activeWorkspaceId: string;
+  openWorkspaceIds: string[];
+};
+
+export function writeWorkspaceStoreForTest(store: TestWorkspaceStore) {
+  window.localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(store));
+}
+
+export function readWorkspaceStoreForTest(): TestWorkspaceStore {
+  return JSON.parse(
+    window.localStorage.getItem(WORKSPACE_STORAGE_KEY) ?? "{}",
+  ) as TestWorkspaceStore;
+}
+
+export function writeWorkspaceTemplateStoreForTest(
+  store: TestWorkspaceTemplateStore,
+) {
+  window.localStorage.setItem(
+    WORKSPACE_TEMPLATE_STORAGE_KEY,
+    JSON.stringify(store),
+  );
+}
+
+export function readWorkspaceTemplateStoreForTest(): TestWorkspaceTemplateStore {
+  return JSON.parse(
+    window.localStorage.getItem(WORKSPACE_TEMPLATE_STORAGE_KEY) ?? "{}",
+  ) as TestWorkspaceTemplateStore;
+}
+
+export function writeWorkspaceSessionStoreForTest(
+  store: TestWorkspaceSessionStore,
+) {
+  window.sessionStorage.setItem(
+    WORKSPACE_SESSION_STORAGE_KEY,
+    JSON.stringify(store),
+  );
+}
 
 export function installFeedWorkbenchTestHooks() {
   beforeEach(() => {
@@ -170,99 +224,6 @@ export function redditApiPayloadFromRuntimeItems(
   return {
     items: matchingItems.length ? matchingItems : items,
     unsupportedIds: [],
-  };
-}
-
-export function redditListingFromRuntimeItems(
-  items: RuntimeFeedItem[],
-  requestUrl?: string,
-) {
-  const requestSubreddit = requestUrl
-    ? subredditFromRedditRequestUrl(requestUrl)
-    : null;
-  const matchingItems = requestSubreddit
-    ? items.filter((item) => item.subreddit?.toLowerCase() === requestSubreddit)
-    : items;
-
-  return {
-    kind: "Listing",
-    data: {
-      children: (matchingItems.length ? matchingItems : items).map((item) => ({
-        data: runtimeItemToRedditPost(item, requestSubreddit),
-      })),
-    },
-  };
-}
-
-function runtimeItemToRedditPost(
-  item: RuntimeFeedItem,
-  requestSubreddit: string | null,
-) {
-  const media = item.media[0];
-  const id = item.id
-    .replace(/^reddit:/, "")
-    .replace(/:media:\d+$/, "")
-    .replace(/[^a-zA-Z0-9_-]/g, "-");
-  const created = Date.parse(item.createdAt);
-  const subreddit = requestSubreddit ?? item.subreddit;
-  const basePost = {
-    id,
-    title: item.title,
-    subreddit,
-    author: item.author,
-    permalink: item.permalink
-      ? new URL(item.permalink).pathname
-      : `/r/${subreddit ?? "pics"}/comments/${id}/runtime/`,
-    over_18: item.isNsfw,
-    created_utc: Number.isNaN(created) ? undefined : Math.floor(created / 1000),
-  };
-
-  if (item.media.length > 1) {
-    return {
-      ...basePost,
-      is_gallery: true,
-      gallery_data: {
-        items: item.media.map((_media, index) => ({
-          media_id: `media-${index}`,
-        })),
-      },
-      media_metadata: Object.fromEntries(
-        item.media.map((entry, index) => [
-          `media-${index}`,
-          {
-            status: "valid",
-            m: entry.type === "video" ? "video/mp4" : "image/jpeg",
-            s: {
-              u: entry.type === "image" ? entry.url : undefined,
-              mp4: entry.type === "video" ? entry.url : undefined,
-              x: entry.width,
-              y: entry.height,
-            },
-          },
-        ]),
-      ),
-    };
-  }
-
-  if (media?.type === "video") {
-    return {
-      ...basePost,
-      is_video: true,
-      secure_media: {
-        reddit_video: {
-          hls_url: media.isHls ? media.url : undefined,
-          fallback_url: media.isHls ? undefined : media.url,
-          width: media.width,
-          height: media.height,
-        },
-      },
-    };
-  }
-
-  return {
-    ...basePost,
-    post_hint: "image",
-    url: media?.url,
   };
 }
 

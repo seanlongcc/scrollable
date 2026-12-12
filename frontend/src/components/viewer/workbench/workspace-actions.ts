@@ -37,7 +37,10 @@ export function prepareWorkspaceSnapshotApply(
     galleryIndexes: {},
     maximizedId: null,
     pendingTemplateSlotId: null,
-    hydrateSessions: nextState.sessions,
+    // The visibility effect resolves URLs after the new grid and layer are active.
+    hydrateSessions: nextState.sessions.filter(
+      (session) => session.sourceConfig.kind !== "url",
+    ),
   };
 }
 

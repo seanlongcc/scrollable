@@ -88,7 +88,12 @@ export function UrlSourcePane({
   }
 
   return (
-    <article className="group/source relative grid size-full min-h-0 overflow-hidden rounded-2xl border border-border/65 bg-background text-foreground shadow-[inset_0_0_0_1px_rgba(255,255,255,0.014)]">
+    <article
+      className={cn(
+        "group/source relative grid size-full min-h-0 overflow-hidden rounded-2xl border border-border/65 bg-background text-foreground shadow-[inset_0_0_0_1px_rgba(255,255,255,0.014)]",
+        !hideUi && onSelect && !isFocused && "[&_iframe]:pointer-events-none",
+      )}
+    >
       {shouldMountIframe ? (
         <RuntimeIframe
           key={iframeUrl}

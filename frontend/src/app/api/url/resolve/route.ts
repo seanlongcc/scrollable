@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { checkPublicUrl } from "@/lib/url-source/public-url";
 import { resolveUrlSource } from "@/lib/url-source/resolver";
 import type { UrlResolverHint } from "@/lib/url-source/types";
 import {
@@ -29,6 +30,7 @@ export async function GET(request: Request) {
       url,
       ...(resolverHint ? { resolverHint } : {}),
     };
+    await checkPublicUrl(new URL(url));
     const result = await resolveUrlSource(source);
 
     return NextResponse.json(result, {

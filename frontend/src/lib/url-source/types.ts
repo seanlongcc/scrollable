@@ -80,9 +80,3 @@ export type UrlRuntimeResolution =
       externalUrl: string;
       reason: "url_source_unsupported";
     };
-
-export function isUrlResolvedResolution(
-  resolution: UrlRuntimeResolution,
-): resolution is UrlResolvedRuntimeResolution {
-  return resolution.status === "resolved";
-}

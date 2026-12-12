@@ -3,7 +3,7 @@ import type {
   SerializedWorkspace,
   SerializedWorkspaceTemplate,
 } from "./types";
-import { normalizeWorkspaceTemplateSlots } from "@/lib/viewer/workspaces";
+export { layoutWithLocalSourcesAsEmptyBoxes } from "@/lib/viewer/workspaces";
 
 export type SaveTarget = "local" | "cloud";
 export type CloudItemKind = "layout" | "template";
@@ -35,57 +35,6 @@ export function workspaceHasLocalSources(workspace: SerializedWorkspace) {
   return workspace.sessions.some(
     (session) => session.sourceConfig.kind === "local",
   );
-}
-
-export function layoutWithLocalSourcesAsEmptyBoxes(
-  workspace: SerializedWorkspace,
-): SerializedWorkspace {
-  const localSessions = workspace.sessions.filter(
-    (session) => session.sourceConfig.kind === "local",
-  );
-
-  if (localSessions.length === 0) return workspace;
-
-  const sessions = workspace.sessions.filter(
-    (session) => session.sourceConfig.kind !== "local",
-  );
-  const existingTemplateSlots = normalizeWorkspaceTemplateSlots(
-    workspace.templateSlots,
-    workspace.activeLayerId,
-  );
-
-  if (workspace.layoutMode !== "free") {
-    return {
-      ...workspace,
-      sessions,
-      ...(existingTemplateSlots.length
-        ? { templateSlots: existingTemplateSlots }
-        : {}),
-    };
-  }
-
-  const usedSlotIds = new Set(existingTemplateSlots.map((slot) => slot.id));
-  const replacementSlots = localSessions
-    .map((session) => ({
-      id: session.templateSlotId ?? session.id,
-      layerId: session.layerId ?? workspace.activeLayerId,
-      freeRect: session.freeRect,
-    }))
-    .filter((slot) => {
-      if (usedSlotIds.has(slot.id)) return false;
-      usedSlotIds.add(slot.id);
-      return true;
-    });
-  const templateSlots = normalizeWorkspaceTemplateSlots(
-    [...existingTemplateSlots, ...replacementSlots],
-    workspace.activeLayerId,
-  );
-
-  return {
-    ...workspace,
-    sessions,
-    templateSlots,
-  };
 }
 
 export function serializedMetadataBytes(value: unknown) {

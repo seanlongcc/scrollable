@@ -16,11 +16,13 @@ import {
   loadLocalFiles,
   openSavedLayouts,
   openSavedTemplates,
+  readWorkspaceTemplateStoreForTest,
   savedWorkspaceTemplate,
   stubGridBounds,
   stubObjectUrls,
   stubRandomUuids,
   stubRuntimeFetch,
+  writeWorkspaceTemplateStoreForTest,
   WORKSPACE_STORAGE_KEY,
   WORKSPACE_TEMPLATE_STORAGE_KEY,
 } from "./feed-workbench-test-utils";
@@ -101,9 +103,7 @@ describe("FeedWorkbench workspace templates", () => {
       within(dialog).getByRole("button", { name: "Save as template" }),
     );
 
-    const store = JSON.parse(
-      window.localStorage.getItem(WORKSPACE_TEMPLATE_STORAGE_KEY) ?? "{}",
-    ) as { templates: Array<{ id: string; name: string }> };
+    const store = readWorkspaceTemplateStoreForTest();
     expect(store.templates).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ name: "Untitled layout" }),
@@ -115,10 +115,9 @@ describe("FeedWorkbench workspace templates", () => {
 
   it("renames a saved template from the library more menu", async () => {
     stubRandomUuids(["blank-workspace"]);
-    window.localStorage.setItem(
-      WORKSPACE_TEMPLATE_STORAGE_KEY,
-      JSON.stringify({ templates: [savedWorkspaceTemplate()] }),
-    );
+    writeWorkspaceTemplateStoreForTest({
+      templates: [savedWorkspaceTemplate()],
+    });
 
     const user = userEvent.setup();
     render(<FeedWorkbench />);
@@ -150,18 +149,15 @@ describe("FeedWorkbench workspace templates", () => {
       within(dialog).queryByRole("checkbox", { name: "Select Poster wall" }),
     ).not.toBeInTheDocument();
 
-    const store = JSON.parse(
-      window.localStorage.getItem(WORKSPACE_TEMPLATE_STORAGE_KEY) ?? "{}",
-    ) as { templates: Array<{ id: string; name: string }> };
+    const store = readWorkspaceTemplateStoreForTest();
     expect(store.templates[0]?.name).toBe("Renamed template");
   });
 
   it("opens saved templates as empty free layout boxes", async () => {
     stubRandomUuids(["blank-workspace", "opened-template"]);
-    window.localStorage.setItem(
-      WORKSPACE_TEMPLATE_STORAGE_KEY,
-      JSON.stringify({ templates: [savedWorkspaceTemplate()] }),
-    );
+    writeWorkspaceTemplateStoreForTest({
+      templates: [savedWorkspaceTemplate()],
+    });
 
     const user = userEvent.setup();
     render(<FeedWorkbench />);
@@ -178,10 +174,9 @@ describe("FeedWorkbench workspace templates", () => {
 
   it("opens the source dialog when clicking anywhere in an empty template box", async () => {
     stubRandomUuids(["blank-workspace", "opened-template"]);
-    window.localStorage.setItem(
-      WORKSPACE_TEMPLATE_STORAGE_KEY,
-      JSON.stringify({ templates: [savedWorkspaceTemplate()] }),
-    );
+    writeWorkspaceTemplateStoreForTest({
+      templates: [savedWorkspaceTemplate()],
+    });
 
     const user = userEvent.setup();
     render(<FeedWorkbench />);
@@ -198,10 +193,9 @@ describe("FeedWorkbench workspace templates", () => {
 
   it("allows clearing template-only layouts", async () => {
     stubRandomUuids(["blank-workspace", "opened-template"]);
-    window.localStorage.setItem(
-      WORKSPACE_TEMPLATE_STORAGE_KEY,
-      JSON.stringify({ templates: [savedWorkspaceTemplate()] }),
-    );
+    writeWorkspaceTemplateStoreForTest({
+      templates: [savedWorkspaceTemplate()],
+    });
 
     const user = userEvent.setup();
     render(<FeedWorkbench />);
@@ -223,10 +217,9 @@ describe("FeedWorkbench workspace templates", () => {
 
   it("removes empty source boxes from loaded templates", async () => {
     stubRandomUuids(["blank-workspace", "opened-template"]);
-    window.localStorage.setItem(
-      WORKSPACE_TEMPLATE_STORAGE_KEY,
-      JSON.stringify({ templates: [savedWorkspaceTemplate()] }),
-    );
+    writeWorkspaceTemplateStoreForTest({
+      templates: [savedWorkspaceTemplate()],
+    });
 
     const user = userEvent.setup();
     render(<FeedWorkbench />);
@@ -247,10 +240,9 @@ describe("FeedWorkbench workspace templates", () => {
   it("moves and resizes empty source boxes from loaded templates", async () => {
     const restoreBounds = stubGridBounds();
     stubRandomUuids(["blank-workspace", "opened-template"]);
-    window.localStorage.setItem(
-      WORKSPACE_TEMPLATE_STORAGE_KEY,
-      JSON.stringify({ templates: [savedWorkspaceTemplate()] }),
-    );
+    writeWorkspaceTemplateStoreForTest({
+      templates: [savedWorkspaceTemplate()],
+    });
 
     render(<FeedWorkbench />);
 
@@ -264,7 +256,7 @@ describe("FeedWorkbench workspace templates", () => {
         screen.getByRole("button", { name: "Move source box 1" }),
         { clientX: 0, clientY: 0 },
       );
-      fireEvent.pointerMove(window, { clientX: 100, clientY: 100 });
+      fireEvent.pointerMove(window, { buttons: 1, clientX: 100, clientY: 100 });
 
       await waitFor(() =>
         expect(firstBox).toHaveStyle({
@@ -273,7 +265,7 @@ describe("FeedWorkbench workspace templates", () => {
         }),
       );
 
-      fireEvent.pointerUp(window);
+      fireEvent.pointerUp(window, { clientX: 100, clientY: 100 });
 
       const secondBox = screen.getByTestId(
         "template-slot-blank-workspace:slot-2",
@@ -282,7 +274,7 @@ describe("FeedWorkbench workspace templates", () => {
         screen.getByRole("button", { name: "Resize source box 2" }),
         { clientX: 0, clientY: 0 },
       );
-      fireEvent.pointerMove(window, { clientX: 100, clientY: 0 });
+      fireEvent.pointerMove(window, { buttons: 1, clientX: 100, clientY: 0 });
 
       await waitFor(() =>
         expect(secondBox).toHaveStyle({
@@ -291,60 +283,64 @@ describe("FeedWorkbench workspace templates", () => {
         }),
       );
 
-      fireEvent.pointerUp(window);
+      fireEvent.pointerUp(window, { clientX: 100, clientY: 0 });
     } finally {
       restoreBounds();
     }
   });
 
-  it("stops moving template boxes when the drag pointer is canceled", async () => {
-    const restoreBounds = stubGridBounds();
-    stubRandomUuids(["blank-workspace", "opened-template"]);
-    window.localStorage.setItem(
-      WORKSPACE_TEMPLATE_STORAGE_KEY,
-      JSON.stringify({ templates: [savedWorkspaceTemplate()] }),
-    );
-
-    render(<FeedWorkbench />);
-
-    try {
-      await openSavedTemplates(userEvent.setup(), ["Poster wall"]);
-
-      const firstBox = screen.getByTestId(
-        "template-slot-blank-workspace:slot-1",
-      );
-      fireEvent.pointerDown(
-        screen.getByRole("button", { name: "Move source box 1" }),
-        { clientX: 0, clientY: 0 },
-      );
-      fireEvent.pointerMove(window, { clientX: 100, clientY: 100 });
-
-      await waitFor(() =>
-        expect(firstBox).toHaveStyle({
-          gridColumn: "2 / span 4",
-          gridRow: "2 / span 4",
-        }),
-      );
-
-      fireEvent.pointerCancel(window);
-      fireEvent.pointerMove(window, { clientX: 300, clientY: 300 });
-
-      expect(firstBox).not.toHaveStyle({
-        gridColumn: "4 / span 4",
-        gridRow: "4 / span 4",
+  it.each(["missed release", "lost capture", "cancel"])(
+    "ends the owning pointer's drag after %s",
+    async (reason) => {
+      const restoreBounds = stubGridBounds();
+      stubRandomUuids(["blank-workspace", "opened-template"]);
+      writeWorkspaceTemplateStoreForTest({
+        templates: [savedWorkspaceTemplate()],
       });
-    } finally {
-      restoreBounds();
-    }
-  });
+      render(<FeedWorkbench />);
+
+      try {
+        await openSavedTemplates(userEvent.setup(), ["Poster wall"]);
+        const box = screen.getByTestId("template-slot-blank-workspace:slot-1");
+        const handle = screen.getByRole("button", {
+          name: "Move source box 1",
+        });
+        const primary = { pointerId: 7, pointerType: "mouse" };
+        fireEvent.pointerDown(handle, { ...primary, buttons: 1 });
+        fireEvent.pointerMove(window, {
+          pointerId: 8,
+          buttons: 1,
+          clientY: 500,
+        });
+        expect(box).toHaveStyle({ gridRow: "1 / span 4" });
+        fireEvent.pointerUp(window, { pointerId: 8 });
+        fireEvent.pointerMove(window, { ...primary, buttons: 1, clientY: 100 });
+        expect(box).toHaveStyle({ gridRow: "2 / span 4" });
+
+        if (reason === "cancel") fireEvent.pointerCancel(window, primary);
+        if (reason === "lost capture")
+          fireEvent.lostPointerCapture(handle, primary);
+        if (reason === "missed release") {
+          fireEvent.pointerMove(window, {
+            ...primary,
+            buttons: 0,
+            clientY: 600,
+          });
+        }
+        fireEvent.pointerMove(window, { ...primary, buttons: 1, clientY: 300 });
+        expect(box).toHaveStyle({ gridRow: "2 / span 4" });
+      } finally {
+        restoreBounds();
+      }
+    },
+  );
 
   it("fills and restores template boxes when sources are added and removed", async () => {
     stubRuntimeFetch();
     stubRandomUuids(["blank-workspace", "opened-template", "session-1"]);
-    window.localStorage.setItem(
-      WORKSPACE_TEMPLATE_STORAGE_KEY,
-      JSON.stringify({ templates: [savedWorkspaceTemplate()] }),
-    );
+    writeWorkspaceTemplateStoreForTest({
+      templates: [savedWorkspaceTemplate()],
+    });
 
     const user = userEvent.setup();
     render(<FeedWorkbench />);
@@ -374,10 +370,9 @@ describe("FeedWorkbench workspace templates", () => {
     stubObjectUrls();
     stubRandomUuids(["opened-template", "local-item", "cache-1", "session-1"]);
     vi.mocked(isLocalFileCacheSupported).mockReturnValue(true);
-    window.localStorage.setItem(
-      WORKSPACE_TEMPLATE_STORAGE_KEY,
-      JSON.stringify({ templates: [savedWorkspaceTemplate()] }),
-    );
+    writeWorkspaceTemplateStoreForTest({
+      templates: [savedWorkspaceTemplate()],
+    });
 
     const user = userEvent.setup();
     const { unmount } = render(<FeedWorkbench />);
@@ -418,10 +413,9 @@ describe("FeedWorkbench workspace templates", () => {
   it("toolbar-added sources do not consume template boxes", async () => {
     stubRuntimeFetch();
     stubRandomUuids(["blank-workspace", "opened-template", "session-1"]);
-    window.localStorage.setItem(
-      WORKSPACE_TEMPLATE_STORAGE_KEY,
-      JSON.stringify({ templates: [savedWorkspaceTemplate()] }),
-    );
+    writeWorkspaceTemplateStoreForTest({
+      templates: [savedWorkspaceTemplate()],
+    });
 
     const user = userEvent.setup();
     render(<FeedWorkbench />);

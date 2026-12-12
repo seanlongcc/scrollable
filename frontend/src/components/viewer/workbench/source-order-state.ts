@@ -55,16 +55,6 @@ export function setSessionOrderRandomized(
   };
 }
 
-export function randomizeSessionItems(session: FeedSession): FeedSession {
-  return setSessionOrderRandomized(session, true);
-}
-
-export function randomizeAllSessionSources(
-  sessions: FeedSession[],
-): FeedSession[] {
-  return setAllSessionSourcesOrderRandomized(sessions, true);
-}
-
 export function setAllSessionSourcesOrderRandomized(
   sessions: FeedSession[],
   isOrderRandomized: boolean,

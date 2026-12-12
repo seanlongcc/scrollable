@@ -60,7 +60,7 @@ export default async function SharedLayoutPage({
             </CardHeader>
             <CardContent className="grid gap-4 text-sm">
               <div className="grid gap-2 rounded-lg border border-border/60 bg-surface/60 p-3 font-mono text-[11px] text-muted-foreground">
-                <div>{shared.layout.layout_mode} layout</div>
+                <div>{shared.layout.layoutMode} layout</div>
                 <div>
                   {shared.summary.sourceCount} source
                   {shared.summary.sourceCount === 1 ? "" : "s"}
@@ -75,7 +75,7 @@ export default async function SharedLayoutPage({
                   {shared.summary.sourceCounts.local}
                 </div>
                 <SharedLayoutUrlList sessions={shared.layout.sessions} />
-                <div>{formatBytes(shared.layout.metadata_bytes)}</div>
+                <div>{formatBytes(shared.metadataBytes)}</div>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <Button asChild className={sharedPageButtonClass}>

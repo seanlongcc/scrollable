@@ -16,6 +16,7 @@ import {
   selectSourceGrouping,
   stubRandomUuids,
   stubUrlResolveFetch,
+  writeWorkspaceStoreForTest,
   WORKSPACE_STORAGE_KEY,
 } from "./feed-workbench-test-utils";
 
@@ -369,41 +370,38 @@ describe("FeedWorkbench URL sources", () => {
       },
       nextResolverHint: "metadata",
     });
-    window.localStorage.setItem(
-      WORKSPACE_STORAGE_KEY,
-      JSON.stringify({
-        activeWorkspaceId: "workspace-1",
-        workspaces: [
-          {
-            id: "workspace-1",
-            name: "Saved URL",
-            layers: [{ id: "layer-1", name: "Layer 1" }],
-            activeLayerId: "layer-1",
-            layoutMode: "fixed",
-            fixedGrid: { columns: 2, rows: 1 },
-            globalTimerSeconds: 10,
-            updatedAt: "2026-04-25T00:00:00.000Z",
-            sessions: [
-              {
-                id: "session-1",
+    writeWorkspaceStoreForTest({
+      activeWorkspaceId: "workspace-1",
+      workspaces: [
+        {
+          id: "workspace-1",
+          name: "Saved URL",
+          layers: [{ id: "layer-1", name: "Layer 1" }],
+          activeLayerId: "layer-1",
+          layoutMode: "fixed",
+          fixedGrid: { columns: 2, rows: 1 },
+          globalTimerSeconds: 10,
+          updatedAt: "2026-04-25T00:00:00.000Z",
+          sessions: [
+            {
+              id: "session-1",
+              title: "Saved article",
+              layerId: "layer-1",
+              timerMode: "global",
+              timerSeconds: 10,
+              fixedSlot: 0,
+              freeRect: { column: 1, row: 1, columnSpan: 4, rowSpan: 4 },
+              sourceConfig: {
+                kind: "url",
+                url: "https://example.com/article",
                 title: "Saved article",
-                layerId: "layer-1",
-                timerMode: "global",
-                timerSeconds: 10,
-                fixedSlot: 0,
-                freeRect: { column: 1, row: 1, columnSpan: 4, rowSpan: 4 },
-                sourceConfig: {
-                  kind: "url",
-                  url: "https://example.com/article",
-                  title: "Saved article",
-                  resolverHint: "metadata",
-                },
+                resolverHint: "metadata",
               },
-            ],
-          },
-        ],
-      }),
-    );
+            },
+          ],
+        },
+      ],
+    });
 
     const user = userEvent.setup();
     render(<FeedWorkbench />);
@@ -613,38 +611,35 @@ describe("FeedWorkbench URL sources", () => {
       nextResolverHint: "iframe",
     }));
     stubRandomUuids(["blank-workspace"]);
-    window.localStorage.setItem(
-      WORKSPACE_STORAGE_KEY,
-      JSON.stringify({
-        activeWorkspaceId: "iframe-layout",
-        workspaces: [
-          {
-            id: "iframe-layout",
-            name: "Iframe wall",
-            layers: [{ id: "layer-1", name: "Layer 1" }],
-            activeLayerId: "layer-1",
-            layoutMode: "fixed",
-            fixedGrid: { columns: 2, rows: 2 },
-            globalTimerSeconds: 10,
-            updatedAt: "2026-04-25T00:00:00.000Z",
-            sessions: [1, 2, 3].map((index) => ({
-              id: `session-${index}`,
-              title: `Site ${index}`,
-              layerId: "layer-1",
-              timerMode: "global",
-              timerSeconds: 10,
-              fixedSlot: index - 1,
-              freeRect: { column: 1, row: 1, columnSpan: 4, rowSpan: 4 },
-              sourceConfig: {
-                kind: "url",
-                url: `https://site-${index}.example/`,
-                resolverHint: "iframe",
-              },
-            })),
-          },
-        ],
-      }),
-    );
+    writeWorkspaceStoreForTest({
+      activeWorkspaceId: "iframe-layout",
+      workspaces: [
+        {
+          id: "iframe-layout",
+          name: "Iframe wall",
+          layers: [{ id: "layer-1", name: "Layer 1" }],
+          activeLayerId: "layer-1",
+          layoutMode: "fixed",
+          fixedGrid: { columns: 2, rows: 2 },
+          globalTimerSeconds: 10,
+          updatedAt: "2026-04-25T00:00:00.000Z",
+          sessions: [1, 2, 3].map((index) => ({
+            id: `session-${index}`,
+            title: `Site ${index}`,
+            layerId: "layer-1",
+            timerMode: "global",
+            timerSeconds: 10,
+            fixedSlot: index - 1,
+            freeRect: { column: 1, row: 1, columnSpan: 4, rowSpan: 4 },
+            sourceConfig: {
+              kind: "url",
+              url: `https://site-${index}.example/`,
+              resolverHint: "iframe",
+            },
+          })),
+        },
+      ],
+    });
 
     const user = userEvent.setup();
     const { container } = render(<FeedWorkbench />);

@@ -1,3 +1,7 @@
+import {
+  viewerSessionRowToWorkspace,
+  viewerTemplateRowToTemplate,
+} from "@/lib/data/workspace-rows";
 import { createLazySupabaseBrowserClient } from "@/lib/supabase/browser-lazy";
 import { getSupabaseEnv } from "@/lib/supabase/env";
 import {
@@ -25,38 +29,6 @@ export type CloudLibraryResult =
   | { status: "skipped"; reason?: string }
   | { status: "error"; error: string };
 
-export async function syncViewerSessionsToAccount({
-  workspaces,
-}: {
-  workspaces: SerializedWorkspace[];
-}): Promise<WorkspaceSyncResult> {
-  if (!getSupabaseEnv()) return { status: "skipped" };
-
-  try {
-    const supabase = await createLazySupabaseBrowserClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) return { status: "skipped" };
-
-    const { error } = await supabase.from("viewer_sessions").upsert(
-      buildViewerSessionUpsertRows({
-        workspaces,
-        userId: user.id,
-      }),
-    );
-
-    if (error) throw error;
-    return { status: "synced" };
-  } catch (error) {
-    return {
-      status: "error",
-      error: error instanceof Error ? error.message : "Account sync failed",
-    };
-  }
-}
-
 export async function loadViewerCloudLibraryFromAccount(): Promise<CloudLibraryResult> {
   if (!getSupabaseEnv()) return { status: "skipped", reason: "unconfigured" };
 
@@ -73,12 +45,20 @@ export async function loadViewerCloudLibraryFromAccount(): Promise<CloudLibraryR
       { data: templateRows, error: templateError },
       { data: profile },
     ] = await Promise.all([
-      supabase.from("viewer_sessions").select("*").order("updated_at", {
-        ascending: false,
-      }),
-      supabase.from("viewer_templates").select("*").order("updated_at", {
-        ascending: false,
-      }),
+      supabase
+        .from("viewer_sessions")
+        .select("*")
+        .eq("owner_id", user.id)
+        .order("updated_at", {
+          ascending: false,
+        }),
+      supabase
+        .from("viewer_templates")
+        .select("*")
+        .eq("owner_id", user.id)
+        .order("updated_at", {
+          ascending: false,
+        }),
       supabase
         .from("profiles")
         .select("is_admin, cloud_quota_bytes")
@@ -89,8 +69,12 @@ export async function loadViewerCloudLibraryFromAccount(): Promise<CloudLibraryR
     if (sessionError) throw sessionError;
     if (templateError) throw templateError;
 
-    const workspaces = (sessionRows ?? []).map(viewerSessionRowToWorkspace);
-    const templates = (templateRows ?? []).map(viewerTemplateRowToTemplate);
+    const workspaces = (sessionRows ?? [])
+      .map(viewerSessionRowToWorkspace)
+      .filter((workspace) => workspace !== null);
+    const templates = (templateRows ?? [])
+      .map(viewerTemplateRowToTemplate)
+      .filter((template) => template !== null);
 
     return {
       status: "loaded",
@@ -376,71 +360,6 @@ export async function disableViewerShareLinks({
   }
 }
 
-type ViewerSessionRow = {
-  id: string;
-  name: string;
-  layers?: unknown;
-  active_layer_id?: string | null;
-  layout_mode: "fixed" | "free";
-  fixed_columns: number;
-  fixed_rows: number;
-  global_timer_seconds: number;
-  sessions: unknown;
-  template_slots?: unknown;
-  updated_at: string;
-};
-
-type ViewerTemplateRow = {
-  id: string;
-  name: string;
-  layers: unknown;
-  active_layer_id: string;
-  global_timer_seconds: number;
-  slots: unknown;
-  updated_at: string;
-};
-
-function viewerSessionRowToWorkspace(
-  row: ViewerSessionRow,
-): SerializedWorkspace {
-  return {
-    id: row.id,
-    name: row.name,
-    layers: Array.isArray(row.layers)
-      ? (row.layers as SerializedWorkspace["layers"])
-      : [{ id: "layer-1", name: "Layer 1" }],
-    activeLayerId: row.active_layer_id ?? "layer-1",
-    layoutMode: row.layout_mode,
-    fixedGrid: { columns: row.fixed_columns, rows: row.fixed_rows },
-    globalTimerSeconds: row.global_timer_seconds,
-    sessions: Array.isArray(row.sessions)
-      ? (row.sessions as SerializedWorkspace["sessions"])
-      : [],
-    templateSlots: Array.isArray(row.template_slots)
-      ? (row.template_slots as SerializedWorkspace["templateSlots"])
-      : [],
-    updatedAt: row.updated_at,
-  };
-}
-
-function viewerTemplateRowToTemplate(
-  row: ViewerTemplateRow,
-): SerializedWorkspaceTemplate {
-  return {
-    id: row.id,
-    name: row.name,
-    layers: Array.isArray(row.layers)
-      ? (row.layers as SerializedWorkspaceTemplate["layers"])
-      : [{ id: "layer-1", name: "Layer 1" }],
-    activeLayerId: row.active_layer_id,
-    globalTimerSeconds: row.global_timer_seconds,
-    slots: Array.isArray(row.slots)
-      ? (row.slots as SerializedWorkspaceTemplate["slots"])
-      : [],
-    updatedAt: row.updated_at,
-  };
-}
-
 function createShareSlug() {
   const bytes = new Uint8Array(12);
   crypto.getRandomValues(bytes);
@@ -449,36 +368,4 @@ function createShareSlug() {
     .map((byte) => byte.toString(36).padStart(2, "0"))
     .join("")
     .slice(0, 18);
-}
-
-export async function syncViewerTemplatesToAccount({
-  templates,
-}: {
-  templates: SerializedWorkspaceTemplate[];
-}): Promise<WorkspaceSyncResult> {
-  if (!getSupabaseEnv()) return { status: "skipped" };
-
-  try {
-    const supabase = await createLazySupabaseBrowserClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) return { status: "skipped" };
-
-    const { error } = await supabase.from("viewer_templates").upsert(
-      buildViewerTemplateUpsertRows({
-        templates,
-        userId: user.id,
-      }),
-    );
-
-    if (error) throw error;
-    return { status: "synced" };
-  } catch (error) {
-    return {
-      status: "error",
-      error: error instanceof Error ? error.message : "Template sync failed",
-    };
-  }
 }

@@ -5,9 +5,10 @@ import { describe, expect, it } from "vitest";
 import {
   FeedWorkbench,
   installFeedWorkbenchTestHooks,
+  readWorkspaceStoreForTest,
   savedLocalUploadWorkspace,
   stubRandomUuids,
-  WORKSPACE_STORAGE_KEY,
+  writeWorkspaceStoreForTest,
 } from "./feed-workbench-test-utils";
 
 describe("FeedWorkbench save-as behavior", () => {
@@ -32,12 +33,7 @@ describe("FeedWorkbench save-as behavior", () => {
       within(dialog).getByRole("button", { name: "Save as layout" }),
     );
 
-    const store = JSON.parse(
-      window.localStorage.getItem(WORKSPACE_STORAGE_KEY) ?? "{}",
-    ) as {
-      activeWorkspaceId: string;
-      workspaces: Array<{ id: string; name: string }>;
-    };
+    const store = readWorkspaceStoreForTest();
     expect(store.activeWorkspaceId).toBe("layout-copy");
     expect(store.workspaces).toEqual(
       expect.arrayContaining([
@@ -65,22 +61,17 @@ describe("FeedWorkbench save-as behavior", () => {
     expect(
       within(dialog).getByText("Layout names must be unique"),
     ).toBeInTheDocument();
-    const store = JSON.parse(
-      window.localStorage.getItem(WORKSPACE_STORAGE_KEY) ?? "{}",
-    ) as { workspaces: Array<{ id: string; name: string }> };
+    const store = readWorkspaceStoreForTest();
     expect(store.workspaces).toHaveLength(1);
     expect(store.workspaces[0]?.name).toBe("Untitled layout");
   });
 
   it("renames a saved layout from the library more menu", async () => {
     stubRandomUuids(["blank-workspace"]);
-    window.localStorage.setItem(
-      WORKSPACE_STORAGE_KEY,
-      JSON.stringify({
-        activeWorkspaceId: "saved-local",
-        workspaces: [savedLocalUploadWorkspace()],
-      }),
-    );
+    writeWorkspaceStoreForTest({
+      activeWorkspaceId: "saved-local",
+      workspaces: [savedLocalUploadWorkspace()],
+    });
 
     const user = userEvent.setup();
     render(<FeedWorkbench />);
@@ -111,9 +102,7 @@ describe("FeedWorkbench save-as behavior", () => {
       within(dialog).queryByRole("checkbox", { name: "Select Saved local" }),
     ).not.toBeInTheDocument();
 
-    const store = JSON.parse(
-      window.localStorage.getItem(WORKSPACE_STORAGE_KEY) ?? "{}",
-    ) as { workspaces: Array<{ id: string; name: string }> };
+    const store = readWorkspaceStoreForTest();
     expect(store.workspaces[0]?.name).toBe("Renamed layout");
   });
 });

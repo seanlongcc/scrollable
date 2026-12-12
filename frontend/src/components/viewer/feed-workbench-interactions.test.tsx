@@ -16,7 +16,7 @@ import {
   savedWorkspaceTemplate,
   stubRandomUuids,
   stubRuntimeFetch,
-  WORKSPACE_TEMPLATE_STORAGE_KEY,
+  writeWorkspaceTemplateStoreForTest,
 } from "./feed-workbench-test-utils";
 
 describe("FeedWorkbench interactions", () => {
@@ -57,10 +57,9 @@ describe("FeedWorkbench interactions", () => {
   it("locks layout mode after sources or template boxes are present", async () => {
     stubRuntimeFetch();
     stubRandomUuids(["workspace-1", "session-1", "blank-workspace"]);
-    window.localStorage.setItem(
-      WORKSPACE_TEMPLATE_STORAGE_KEY,
-      JSON.stringify({ templates: [savedWorkspaceTemplate()] }),
-    );
+    writeWorkspaceTemplateStoreForTest({
+      templates: [savedWorkspaceTemplate()],
+    });
 
     const user = userEvent.setup();
     render(<FeedWorkbench />);
@@ -422,7 +421,12 @@ describe("FeedWorkbench interactions", () => {
       screen.queryByRole("button", { name: "Clone selected source" }),
     ).not.toBeInTheDocument();
 
-    fireEvent.pointerDown(screen.getByLabelText("Runtime video"));
+    const video = screen.getByLabelText("Runtime video");
+    await user.click(video);
+    expect(video).toHaveAttribute("controls");
+
+    await user.click(video);
+    expect(video).toHaveAttribute("controls");
 
     expect(
       screen.getByRole("button", { name: "Clone selected source" }),

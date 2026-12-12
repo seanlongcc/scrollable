@@ -12,6 +12,73 @@ afterEach(() => {
 });
 
 describe("fetchRedditRuntimePostLinks direct post HTML fallback", () => {
+  it("keeps trying after an old Reddit network failure and respects the post flag", async () => {
+    const urls = "https://www.reddit.com/r/example/comments/post123/album/";
+    const fetchMock = vi.fn<typeof fetch>(async (input) => {
+      if (String(input).startsWith("https://old.reddit.com/")) {
+        throw new TypeError("network unavailable");
+      }
+      return new Response(`
+        <h1 class="post_title">Album <small class="nsfw">NSFW</small></h1>
+        <a href="/img/first.jpg"><img alt="Gallery image"/></a>
+      `);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await fetchRedditRuntimePostLinks({ urls });
+    expect(result.items).toMatchObject([{ title: "Album", isNsfw: true }]);
+
+    fetchMock.mockClear();
+    await expect(
+      fetchRedditRuntimePostLinks({ urls, allowNsfw: false }),
+    ).rejects.toThrow("reddit_source_has_no_supported_media");
+    for (const [, init] of fetchMock.mock.calls) {
+      expect(new Headers(init?.headers).has("cookie")).toBe(false);
+    }
+  });
+
+  it("does not return flagged old Reddit albums when excluded", async () => {
+    const urls = "https://www.reddit.com/r/example/comments/post123/album/";
+    vi.stubGlobal(
+      "fetch",
+      async () =>
+        new Response(`
+      <div class="thing link" data-nsfw="true">
+        <a class="gallery-item-thumbnail-link" href="https://i.redd.it/first.jpg"><img/></a>
+      </div>
+    `),
+    );
+    await expect(
+      fetchRedditRuntimePostLinks({ urls, allowNsfw: false }),
+    ).rejects.toThrow("reddit_source_has_no_supported_media");
+  });
+
+  it("keeps an explicit exclusion when a direct post has no HTML gallery", async () => {
+    const urls = [
+      "https://www.reddit.com/r/example/comments/hidden/album/",
+      "https://www.reddit.com/r/example/comments/visible/album/",
+    ];
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/visible/"))
+        return new Response(
+          '<a class="gallery-item-thumbnail-link" href="https://i.redd.it/visible.jpg"><img/></a>',
+        );
+      if (url.endsWith(".compact"))
+        return new Response('<div class="thing link" data-nsfw="true"></div>');
+      if (url.endsWith(".rss"))
+        return new Response(
+          `<feed><entry><id>t3_hidden</id><title>Album</title><content>&lt;a href=&quot;https://i.redd.it/hidden.jpg&quot;&gt;[link]&lt;/a&gt;</content></entry></feed>`,
+        );
+      return new Response(null, { status: 403 });
+    });
+    const result = await fetchRedditRuntimePostLinks({
+      urls,
+      allowNsfw: false,
+    });
+    expect(result.items.map((item) => item.id)).toEqual(["reddit:visible"]);
+  });
+
   it("uses Redlib gallery HTML before partial direct-post RSS can truncate an album", async () => {
     vi.stubEnv("REDDIT_REDLIB_ORIGIN", "https://redlib.test");
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {

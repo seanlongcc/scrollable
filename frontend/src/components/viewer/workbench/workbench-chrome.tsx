@@ -30,7 +30,7 @@ import type {
   WorkbenchPanelSheetProps,
 } from "./workbench-panel";
 import { PlaybackControls } from "./workbench-playback-controls";
-import type { GlobalTimerAction } from "./workbench-toolbar";
+import type { GlobalTimerAction } from "./timer-actions";
 
 const LazyWorkbenchPanelContent = lazy(() =>
   import("./workbench-panel").then((module) => ({

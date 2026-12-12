@@ -16,9 +16,6 @@ import type {
   FeedSession,
   FreeDragState,
   LayoutMode,
-  RedditInputMode,
-  RedditListingSort,
-  RedditTimeRange,
   RuntimeWorkspace,
   SaveKind,
   SerializedWorkspace,
@@ -29,11 +26,11 @@ import type {
   WorkspaceTemplateSlot,
 } from "./workbench/types";
 import {
-  DEFAULT_REDDIT_MEDIA_LIMIT,
   DEFAULT_TIMER_SECONDS,
   FALLBACK_INITIAL_WORKSPACE_ID,
+  MAX_LAYOUT_NAME_LENGTH,
 } from "./workbench/types";
-import { createId } from "./workbench/helpers";
+import { createId, limitLayoutName } from "./workbench/helpers";
 import {
   cloudSaveBlockReason,
   readStoredSaveTarget,
@@ -53,6 +50,11 @@ import {
   visibleFixedEmptySlots,
 } from "./workbench/selection-state";
 import { useSourceRuntimeHandlers } from "./workbench/source-runtime-handlers";
+import {
+  applySourceAddFormPatch,
+  defaultSourceAddFormState,
+  type SourceAddFormPatch,
+} from "./workbench/source-add-state";
 import { loadViewerCloudLibraryFromAccount } from "./workbench/workspace-sync-actions";
 import { useWorkspaceHandlers } from "./workbench/workspace-handler-actions";
 import { useLayoutHandlers } from "./workbench/layout-handler-actions";
@@ -107,16 +109,13 @@ export function FeedWorkbench({
     initialWorkspace.id,
   );
 
-  const [redditUrls, setRedditUrls] = useState("");
-  const [urlValue, setUrlValue] = useState("");
-  const [urlTitle, setUrlTitle] = useState("");
-  const [redditInputMode, setRedditInputMode] =
-    useState<RedditInputMode>("subreddit");
-  const [subredditName, setSubredditName] = useState("");
-  const [redditSort, setRedditSort] = useState<RedditListingSort>("top");
-  const [redditTimeRange, setRedditTimeRange] =
-    useState<RedditTimeRange>("week");
-  const [redditLimit, setRedditLimit] = useState(DEFAULT_REDDIT_MEDIA_LIMIT);
+  const [sourceAddForm, setSourceAddForm] = useState(defaultSourceAddFormState);
+  const updateSourceAddForm = useCallback((patch: SourceAddFormPatch) => {
+    setSourceAddForm((current) => applySourceAddFormPatch(current, patch));
+  }, []);
+  const resetSourceAddForm = useCallback(() => {
+    setSourceAddForm(defaultSourceAddFormState());
+  }, []);
   const [globalSeconds, setGlobalSeconds] = useState(DEFAULT_TIMER_SECONDS);
   const [globalAudioEnabled, setGlobalAudioEnabled] = useState(false);
   const [finishVideoBeforeAdvance, setFinishVideoBeforeAdvance] =
@@ -369,16 +368,10 @@ export function FeedWorkbench({
     saveLocalSourceEdit,
     hydrateRuntimeItems,
   } = useSourceRuntimeHandlers({
-    redditInputMode,
-    subredditName,
-    redditSort,
-    redditTimeRange,
-    redditUrls,
-    redditLimit,
+    sourceAddForm,
+    resetSourceAddForm,
     sourceGroupingMode,
     availableSeparateSourceSlots,
-    urlValue,
-    urlTitle,
     activeLayerId,
     globalSeconds,
     globalOrderRandomized,
@@ -395,14 +388,6 @@ export function FeedWorkbench({
     createId,
     setIsLoading,
     setIsSourceOpen,
-    setUrlValue,
-    setUrlTitle,
-    setRedditUrls,
-    setRedditInputMode,
-    setSubredditName,
-    setRedditSort,
-    setRedditTimeRange,
-    setRedditLimit,
     setSessions,
     setSelectedId,
     setEditingSourceId,
@@ -625,31 +610,8 @@ export function FeedWorkbench({
     setCloudShareTarget: setCloudShareTargetWithOverlay,
   });
 
-  useSharedViewerUrlActions({
-    activeWorkspaceId,
-    workspaceName,
-    layers,
-    activeLayerId,
-    layoutMode,
-    fixedGrid,
-    globalSeconds,
-    sessions,
-    templateSlots,
-    workspaceTabs,
-    workspaceStates,
-    savedWorkspaces,
-    savedTemplates,
-    createId,
-    applyWorkspaceSnapshot,
-    setWorkspaceTabs,
-    setWorkspaceStates,
-    setActiveWorkspaceId,
-    setSavedWorkspaces,
-    setSavedTemplates,
-  });
-
   const activeKeyboardSessionId = maximizedId ?? selected?.id ?? null;
-  useFeedWorkbenchEffects({
+  const workspaceReady = useFeedWorkbenchEffects({
     accountStatus: account.status,
     activeKeyboardSessionId,
     activeLayerId,
@@ -683,6 +645,30 @@ export function FeedWorkbench({
     visibleFixedCells,
   });
 
+  useSharedViewerUrlActions({
+    workspaceReady,
+    activeWorkspaceId,
+    workspaceName,
+    layers,
+    activeLayerId,
+    layoutMode,
+    fixedGrid,
+    globalSeconds,
+    sessions,
+    templateSlots,
+    workspaceTabs,
+    workspaceStates,
+    savedWorkspaces,
+    savedTemplates,
+    createId,
+    applyWorkspaceSnapshot,
+    setWorkspaceTabs,
+    setWorkspaceStates,
+    setActiveWorkspaceId,
+    setSavedWorkspaces,
+    setSavedTemplates,
+  });
+
   const isAnySheetOpen =
     isSourceOpen ||
     isLayoutsOpen ||
@@ -710,187 +696,262 @@ export function FeedWorkbench({
   });
 
   const renderProps = {
-    account,
-    accountButtonLabel,
-    accountButtonTitle,
-    activeLayerId,
-    activeWorkspaceId,
-    addDroppedLocalFiles,
-    addLocalFiles,
-    allowLocalFileDrop,
-    answerLargeLocalByteCachePrompt,
-    beginFreeDrag,
-    beginWorkspaceRename,
-    canCloneOrFillSelectedSource,
-    changeGallery,
-    changeLayoutMode,
-    clearCurrentLayout,
-    clearLocalCache,
-    closeWorkspaceTab,
-    closeWorkspaceTabs,
-    cloneSelectedSource,
-    cloudBlockReason,
-    cloudShareTarget,
-    cloudTemplates,
-    cloudUsage,
-    cloudWorkspaces,
-    commitWorkspaceRename,
-    createWorkspaceTab,
-    currentLayoutHasLocalSources,
-    deleteSavedTemplate,
-    deleteSavedWorkspace,
-    disableCloudShareLink,
-    editingSource,
-    editingWorkspaceId,
-    editingWorkspaceName,
-    exportCurrentWorkspaceJson,
-    exportSavedJson,
-    fetchRedditFeed,
-    fillSelectedSourceSpace,
-    fixedGrid,
-    freeDrag,
-    freeGridRef,
-    galleryIndexes,
-    globalAudioEnabled,
-    globalSeconds,
-    finishVideoBeforeAdvance,
-    randomVideoStart,
-    globalOrderRandomized,
-    importCurrentWorkspaceJson,
-    importSavedJson,
-    isAccountOpen,
-    isAnySheetOpen,
-    isClearDisabled,
-    isClearOpen,
-    isDesktopWorkbenchCollapsed,
-    isLayoutsOpen,
-    isLoading,
-    isSaveOpen,
-    isSourceOpen,
     isUiHidden,
     isUiRevealVisible,
-    largeLocalByteCachePrompt,
-    layerStats,
-    layers,
-    layoutMode,
-    layoutModeLocked,
-    layoutDialogView,
-    libraryStorageTarget,
-    localCacheStatus,
-    localCacheStorageFullStatus,
     maximized: maximized ?? null,
-    moveSelectedSource,
-    openEditSourceWithOverlay,
-    openSavedTemplates,
-    openSavedWorkspaces,
-    openSaveDialog,
-    openSourcePanelWithOverlay,
-    openUrlSource,
-    openWorkspaceStats,
-    preloadWorkbenchOverlays,
-    redditInputMode,
-    redditLimit,
-    redditSort,
-    redditTimeRange,
-    redditUrls,
-    refreshLocalCacheStatus,
-    refreshLocalCacheStatusForCurrentLayout,
-    regenerateCloudShareLink,
-    rememberVideoPosition,
-    rememberVideoFinished,
-    removeSession,
-    randomizeSelectedSource,
-    setGlobalSourceOrderRandomized,
-    removeTemplateSlot,
-    replaceLocalSessionFiles,
-    requestLocalCacheAccess,
-    restartSelectedSource,
-    runGlobalAction,
-    saveError,
-    saveKind,
-    saveLayoutAs,
-    saveLocalSourceEdit,
-    saveName,
-    saveRedditSourceEdit,
-    saveTarget,
-    saveTemplateAs,
-    saveUrlSourceEdit,
-    savedTemplates,
-    savedWorkspaces,
-    renameSavedTemplate,
-    renameSavedWorkspace,
-    selectLayer,
-    selectLocalFilesWithHandles,
-    selectLocalFolderWithHandles,
-    selectWorkspace,
-    selected: selected ?? null,
-    selectedId,
-    sessions,
-    setCloudShareTargetWithOverlay,
-    setEditingSourceId,
-    setEditingWorkspaceId,
-    setEditingWorkspaceName,
-    setGlobalTimerSeconds,
-    setGlobalAudioEnabled: setAllSourcesAudioEnabled,
-    setFinishVideoBeforeAdvance,
-    setRandomVideoStart,
-    setIsAccountOpen,
-    setIsClearOpen,
-    setIsDesktopWorkbenchCollapsed,
-    setLayoutDialogView,
-    setIsLayoutsOpen,
-    setIsSaveOpen,
-    setIsSourceOpen,
-    setIsUiHidden,
-    setIsUiRevealVisible,
-    setLibraryStorageTarget,
-    setLocalCacheStorageFullStatus,
-    setMaximizedId,
-    setPendingFixedSlot,
-    setPendingTemplateSlotId,
-    setRedditInputMode,
-    setRedditLimit,
-    setRedditSort,
-    setRedditTimeRange,
-    setRedditUrls,
-    setSaveError,
-    setSaveKind,
-    setSaveName,
-    setSaveTarget,
-    setSelectedId,
-    setSelectedTimerMode,
-    setSelectedTimerSeconds,
-    setSelectedSourceAudioEnabled,
-    setSelectedSourceFinishVideoBeforeAdvance,
-    setSelectedSourceRandomVideoStart,
-    setShowAllInfo,
-    setSourceGroupingMode,
-    setSubredditName,
-    setUrlTitle,
-    setUrlValue,
-    setViewTimerMode,
-    setViewTimerSeconds,
-    shareCloudItem,
+    onRevealUi: () => {
+      setIsUiRevealVisible(true);
+      setIsUiHidden(false);
+    },
+    header: {
+      workspaceTabs,
+      activeWorkspaceId,
+      editingWorkspaceId,
+      editingWorkspaceName,
+      maxLayoutNameLength: MAX_LAYOUT_NAME_LENGTH,
+      onSelectWorkspace: selectWorkspace,
+      onBeginWorkspaceRename: beginWorkspaceRename,
+      onEditingWorkspaceNameChange: (value) =>
+        setEditingWorkspaceName(limitLayoutName(value)),
+      onCommitWorkspaceRename: commitWorkspaceRename,
+      onCancelWorkspaceRename: () => setEditingWorkspaceId(null),
+      onCloseWorkspaceTab: closeWorkspaceTab,
+      onCreateWorkspaceTab: createWorkspaceTab,
+    },
+    sourceDialog: {
+      open: isSourceOpen,
+      onOpenChange: (open) => {
+        setIsSourceOpen(open);
+        if (!open) {
+          setPendingFixedSlot(null);
+          setPendingTemplateSlotId(null);
+        }
+      },
+      sourceAddForm,
+      onSourceAddFormChange: updateSourceAddForm,
+      isLoading,
+      sourceGroupingMode,
+      setSourceGroupingMode,
+      openUrlSource,
+      fetchRedditFeed,
+      addLocalFiles,
+      selectLocalFilesWithHandles,
+      selectLocalFolderWithHandles,
+      addDroppedLocalFiles,
+      allowLocalFileDrop,
+    },
     shouldMountOverlays,
-    showAllInfo,
-    showWorkbenchOverlays,
-    signOut,
-    sourceGroupingMode,
-    subredditName,
-    templateSlots,
-    toggleSelectedSourcePaused,
-    updateFixedGrid,
-    updateSession,
-    uploadTemplateToCloud,
-    uploadWorkspaceToCloud,
-    urlTitle,
-    urlValue,
-    videoDurations,
-    videoPositions,
-    visibleFixedCells,
-    workspaceName,
-    workspaceTabs,
-    workbenchPanelComponents,
+    overlays: {
+      largeLocalByteCachePrompt,
+      onLargeLocalByteCacheOpenChange: (open) => {
+        if (!open) answerLargeLocalByteCachePrompt(false);
+      },
+      onConfirmLargeLocalByteCache: () => answerLargeLocalByteCachePrompt(true),
+      localCacheStorageFullStatus,
+      onLocalCacheStorageFullOpenChange: (open) => {
+        if (!open) setLocalCacheStorageFullStatus(null);
+      },
+      onClearLocalCache: clearLocalCache,
+      isLayoutsOpen,
+      setIsLayoutsOpen,
+      layoutDialogView,
+      savedWorkspaces,
+      cloudWorkspaces,
+      savedTemplates,
+      cloudTemplates,
+      libraryStorageTarget,
+      setLibraryStorageTarget,
+      openSavedWorkspaces,
+      openSavedTemplates,
+      deleteSavedWorkspace,
+      deleteSavedTemplate,
+      renameSavedWorkspace,
+      renameSavedTemplate,
+      uploadWorkspaceToCloud,
+      uploadTemplateToCloud,
+      shareCloudItem,
+      regenerateCloudShareLink,
+      disableCloudShareLink,
+      exportSavedJson,
+      importCurrentWorkspaceJson,
+      importSavedJson,
+      workspaceTabs,
+      openWorkspaceStats,
+      activeWorkspaceId,
+      selectWorkspace,
+      createWorkspaceTab,
+      closeWorkspaceTab,
+      closeWorkspaceTabs,
+      openSaveDialog: () => {
+        showWorkbenchOverlays();
+        setIsLayoutsOpen(false);
+        if (account.status !== "signed-in") setSaveTarget("local");
+        openSaveDialog();
+        void refreshLocalCacheStatusForCurrentLayout();
+      },
+      isSaveOpen,
+      setIsSaveOpen,
+      saveName,
+      layoutMode,
+      saveKind,
+      saveTarget,
+      saveError,
+      localCacheStatus,
+      hasLocalSources: currentLayoutHasLocalSources,
+      cloudUsage,
+      cloudBlockReason: saveTarget === "cloud" ? cloudBlockReason : null,
+      setSaveName,
+      setSaveError,
+      setSaveKind,
+      setSaveTarget,
+      saveLayoutAs,
+      saveTemplateAs,
+      isClearOpen,
+      setIsClearOpen,
+      clearCurrentLayout,
+      editingSource,
+      videoDurations,
+      setEditingSourceId,
+      saveRedditSourceEdit,
+      saveUrlSourceEdit,
+      saveLocalSourceEdit,
+      isAccountOpen,
+      setIsAccountOpen,
+      account,
+      cloudShareTarget,
+      setCloudShareTarget: setCloudShareTargetWithOverlay,
+      signOut,
+      onRefreshLocalCacheStatus: async () => {
+        await refreshLocalCacheStatus();
+      },
+    },
+    stage: {
+      maximized: maximized ?? null,
+      sessions,
+      galleryIndexes,
+      videoPositions,
+      globalAudioEnabled,
+      finishVideoBeforeAdvance,
+      randomVideoStart,
+      isUiHidden,
+      isDesktopWorkbenchCollapsed,
+      showAllInfo,
+      setMaximizedId,
+      changeGallery,
+      rememberVideoPosition,
+      rememberVideoFinished,
+      updateSession,
+      setViewTimerMode,
+      setViewTimerSeconds,
+      replaceLocalSessionFiles,
+      requestLocalCacheAccess,
+      openEditSource: openEditSourceWithOverlay,
+      layoutMode,
+      layers,
+      activeLayerId,
+      fixedGrid,
+      visibleFixedCells,
+      selectedId,
+      openSourcePanel: openSourcePanelWithOverlay,
+      setSelectedId,
+      removeSession,
+      freeGridRef,
+      templateSlots,
+      freeDrag,
+      removeTemplateSlot,
+      beginFreeDrag,
+    },
+    chrome: {
+      workspaceName,
+      layoutMode,
+      layoutModeLocked,
+      fixedGrid,
+      globalSeconds,
+      hasRunningSessionTimer: sessions.some(
+        (session) => !session.timer.isPaused,
+      ),
+      globalAudioEnabled,
+      finishVideoBeforeAdvance,
+      randomVideoStart,
+      globalOrderRandomized,
+      selected: selected ?? null,
+      canCloneOrFillSelectedSource,
+      showAllInfo,
+      isClearDisabled,
+      isAnySheetOpen,
+      isDesktopWorkbenchCollapsed,
+      layers,
+      layerStats,
+      activeLayerId,
+      accountButtonLabel,
+      accountButtonTitle,
+      onLayoutModeChange: changeLayoutMode,
+      onFixedGridChange: updateFixedGrid,
+      onGlobalTimerSecondsChange: setGlobalTimerSeconds,
+      onGlobalTimerAction: runGlobalAction,
+      onGlobalAudioEnabledChange: setAllSourcesAudioEnabled,
+      onFinishVideoBeforeAdvanceChange: setFinishVideoBeforeAdvance,
+      onRandomVideoStartChange: setRandomVideoStart,
+      onGlobalOrderRandomizedChange: setGlobalSourceOrderRandomized,
+      onCloneSelectedSource: cloneSelectedSource,
+      onFillSelectedSourceSpace: fillSelectedSourceSpace,
+      onRemoveSelectedSource: () => {
+        if (selected) removeSession(selected.id);
+      },
+      onRandomizeSelectedSource: randomizeSelectedSource,
+      onSelectedAudioEnabledChange: setSelectedSourceAudioEnabled,
+      onSelectedFinishVideoBeforeAdvanceChange:
+        setSelectedSourceFinishVideoBeforeAdvance,
+      onSelectedRandomVideoStartChange: setSelectedSourceRandomVideoStart,
+      onSelectedTimerModeChange: setSelectedTimerMode,
+      onSelectedTimerSecondsChange: setSelectedTimerSeconds,
+      onSelectedMove: moveSelectedSource,
+      onSelectedTogglePaused: toggleSelectedSourcePaused,
+      onSelectedRestart: restartSelectedSource,
+      onEditSelectedSource: () => {
+        if (selected) openEditSourceWithOverlay(selected.id);
+      },
+      onOpenSatellite: () => {
+        if (selected) setMaximizedId(selected.id);
+      },
+      onToggleShowAllInfo: () => setShowAllInfo((current) => !current),
+      onHideUi: () => {
+        setIsUiRevealVisible(true);
+        setIsUiHidden(true);
+      },
+      onAddSource: () => openSourcePanelWithOverlay(),
+      onOpenLibrary: () => {
+        showWorkbenchOverlays();
+        setLayoutDialogView("library");
+        setIsLayoutsOpen(true);
+      },
+      onOpenWorkspace: () => {
+        showWorkbenchOverlays();
+        setLayoutDialogView("workspace");
+        setIsLayoutsOpen(true);
+      },
+      onOpenSaveDialog: () => {
+        showWorkbenchOverlays();
+        if (account.status !== "signed-in") setSaveTarget("local");
+        openSaveDialog();
+        void refreshLocalCacheStatusForCurrentLayout();
+      },
+      onImportJson: () => importSavedJson(libraryStorageTarget),
+      onExportCurrentJson: exportCurrentWorkspaceJson,
+      onOpenClearDialog: () => {
+        showWorkbenchOverlays();
+        setIsClearOpen(true);
+      },
+      onOpenAccount: () => {
+        showWorkbenchOverlays();
+        setIsAccountOpen(true);
+        void refreshLocalCacheStatus();
+      },
+      onPreloadOverlays: preloadWorkbenchOverlays,
+      workbenchPanelComponents,
+      onDesktopWorkbenchCollapsedChange: setIsDesktopWorkbenchCollapsed,
+      onSelectLayer: selectLayer,
+    },
   } satisfies FeedWorkbenchRenderProps;
 
   return <FeedWorkbenchRender {...renderProps} />;

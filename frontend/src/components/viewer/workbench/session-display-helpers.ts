@@ -1,5 +1,4 @@
 import type { UrlRuntimeResolution } from "@/lib/url-source/types";
-import { normalizeWorkspaceLayers } from "@/lib/viewer/workspaces";
 import type {
   FeedSession,
   SerializedWorkspace,
@@ -11,31 +10,6 @@ export function workspaceFileCount(workspace: SerializedWorkspace) {
     (count, session) => count + sessionFileCount(session),
     0,
   );
-}
-
-export function workspaceLayerSummaries(workspace: SerializedWorkspace) {
-  const layers = normalizeWorkspaceLayers(workspace.layers);
-  const activeLayerId = layers.some(
-    (layer) => layer.id === workspace.activeLayerId,
-  )
-    ? workspace.activeLayerId
-    : layers[0].id;
-
-  return layers.map((layer) => {
-    const layerSessions = workspace.sessions.filter(
-      (session) => (session.layerId ?? activeLayerId) === layer.id,
-    );
-
-    return {
-      id: layer.id,
-      name: layer.name,
-      sourceCount: layerSessions.length,
-      fileCount: layerSessions.reduce(
-        (count, session) => count + sessionFileCount(session),
-        0,
-      ),
-    };
-  });
 }
 
 export function sessionFileCount(session: FeedSession | WorkspaceSessionInput) {
@@ -110,10 +84,6 @@ export function activeIframeFallbackLimit() {
   if (typeof window !== "undefined" && window.innerWidth < 768) return 1;
 
   return 4;
-}
-
-export function isVideoPointerTarget(target: EventTarget | null) {
-  return target instanceof HTMLElement && Boolean(target.closest("video"));
 }
 
 export function urlHostLabel(value: string) {

@@ -3,6 +3,10 @@ import { useCallback } from "react";
 
 import { toast } from "@/lib/toast";
 import {
+  decodeWorkspace,
+  decodeWorkspaceTemplate,
+} from "@/lib/viewer/workspaces";
+import {
   cloudLibraryUsage,
   layoutWithLocalSourcesAsEmptyBoxes,
   workspaceHasLocalSources,
@@ -218,7 +222,7 @@ export function useCloudLibraryActions({
       try {
         const parsed = JSON.parse(await file.text()) as {
           type?: string;
-          item?: SerializedWorkspace | SerializedWorkspaceTemplate;
+          item?: unknown;
         };
         if (parsed.type === "scrollable.layout.v1") {
           await importWorkspaceJson(parsed.item, target);
@@ -311,12 +315,9 @@ export function useCloudLibraryActions({
     [setCloudShareTarget],
   );
 
-  async function importWorkspaceJson(
-    item: SerializedWorkspace | SerializedWorkspaceTemplate | undefined,
-    target: SaveTarget,
-  ) {
-    const workspace = item as SerializedWorkspace | undefined;
-    if (!workspace) return;
+  async function importWorkspaceJson(item: unknown, target: SaveTarget) {
+    const workspace = decodeWorkspace(item);
+    if (!workspace) throw new Error("Invalid layout");
     const hasLocalSources = workspaceHasLocalSources(workspace);
     const portableWorkspace = layoutWithLocalSourcesAsEmptyBoxes(workspace);
 
@@ -363,12 +364,9 @@ export function useCloudLibraryActions({
     }
   }
 
-  async function importTemplateJson(
-    item: SerializedWorkspace | SerializedWorkspaceTemplate | undefined,
-    target: SaveTarget,
-  ) {
-    const template = item as SerializedWorkspaceTemplate | undefined;
-    if (!template) return;
+  async function importTemplateJson(item: unknown, target: SaveTarget) {
+    const template = decodeWorkspaceTemplate(item);
+    if (!template) throw new Error("Invalid template");
 
     const copy = {
       ...template,

@@ -65,6 +65,9 @@ jobs:
           cache-dependency-path: package-lock.json
 
       - name: Install dependencies
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          YOUTUBE_DL_SKIP_DOWNLOAD: "1"
         run: npm ci
 
       - name: Check formatting
@@ -81,6 +84,9 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: Verify standalone yt-dlp in both API bundles
+        run: node scripts/check-ytdlp-bundle.mjs
 
       - name: Create release
         run: |

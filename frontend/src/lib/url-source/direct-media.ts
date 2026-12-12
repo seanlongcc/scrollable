@@ -3,6 +3,8 @@ import type { UrlResolvedRuntimeResolution, UrlSourceConfig } from "./types";
 import type { UrlResolverOptions } from "./resolver-types";
 import { isKnownProviderUrl } from "./resolver-routing";
 import { titleFromUrl } from "./resolver-title";
+import { BlockedUrlError } from "./public-url";
+import { createResolverFetch } from "./resolver-network";
 
 const DEFAULT_DIRECT_MEDIA_TITLE = "URL media";
 const IMAGE_EXTENSIONS = new Set([
@@ -74,15 +76,15 @@ async function mediaFromContentType(
   url: string,
   options: UrlResolverOptions,
 ): Promise<RuntimeMedia | null> {
-  const fetcher = options.fetch ?? globalThis.fetch?.bind(globalThis);
-  if (!fetcher) return null;
+  const fetcher = createResolverFetch(options.fetch);
 
   try {
-    const response = await fetcher(url, { method: "HEAD", cache: "no-store" });
+    const response = await fetcher(url, { method: "HEAD" });
     if (!response.ok) return null;
 
     return mediaFromMime(url, response.headers.get("content-type") ?? "");
-  } catch {
+  } catch (error) {
+    if (error instanceof BlockedUrlError) throw error;
     return null;
   }
 }
@@ -109,17 +111,12 @@ function mediaFromUrl(url: string): RuntimeMedia | null {
 function mediaFromMime(url: string, contentType: string): RuntimeMedia | null {
   const mime = contentType.split(";")[0]?.trim().toLowerCase() ?? "";
   if (mime.startsWith("image/")) return { type: "image", url };
-  if (mime.startsWith("video/")) {
-    return {
-      type: "video",
-      url,
-      isHls:
-        mime === "application/vnd.apple.mpegurl" ||
-        mime === "application/x-mpegurl",
-    };
-  }
+  if (mime.startsWith("video/")) return { type: "video", url, isHls: false };
   if (mime.startsWith("audio/")) return { type: "audio", url };
-  if (mime === "application/vnd.apple.mpegurl") {
+  if (
+    mime === "application/vnd.apple.mpegurl" ||
+    mime === "application/x-mpegurl"
+  ) {
     return { type: "video", url, isHls: true };
   }
 

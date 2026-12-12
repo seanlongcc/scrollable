@@ -4,6 +4,7 @@ import { resolveDirectMedia } from "./direct-media";
 import { resolveProvider } from "./provider-embeds";
 import { resolveMetadata } from "./metadata-resolver";
 import { resolveIframe } from "./iframe-resolver";
+import { publicHostname } from "./public-url";
 import { resolverNameFromHint } from "./resolver-routing";
 import type {
   ResolvedUrlSource,
@@ -16,6 +17,7 @@ export async function resolveUrlSource(
   options: UrlResolverOptions = {},
 ): Promise<ResolvedUrlSource> {
   const source = parseUrlSourceConfig(input);
+  publicHostname(new URL(source.url));
   const hintedResolver = resolverNameFromHint(source.resolverHint, source);
   const tried = new Set<ResolverName>();
 

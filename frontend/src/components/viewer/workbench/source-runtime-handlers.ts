@@ -22,8 +22,8 @@ import {
   prepareLocalSourceAddAction,
 } from "./source-add-actions";
 import {
-  defaultSourceAddFormState,
   sourceAddPanelPlacement,
+  type SourceAddFormState,
 } from "./source-add-state";
 import {
   applyRuntimeHydrationAction,
@@ -55,6 +55,7 @@ import {
   getUploadableFiles,
   localFileReferencesFromFiles,
   prepareLocalByteCacheBatch,
+  reloadedVideoTimeRanges,
   type LocalCacheFilesOptions,
 } from "./local-sources";
 import {
@@ -70,24 +71,15 @@ import { setSourceInputsOrderRandomized } from "./source-order-state";
 import type {
   FeedSession,
   LayoutMode,
-  RedditInputMode,
-  RedditListingSort,
-  RedditTimeRange,
   SourceGroupingMode,
   WorkspaceTemplateSlot,
 } from "./types";
 
 type SourceRuntimeHandlersInput = {
-  redditInputMode: RedditInputMode;
-  subredditName: string;
-  redditSort: RedditListingSort;
-  redditTimeRange: RedditTimeRange;
-  redditUrls: string;
-  redditLimit: number;
+  sourceAddForm: SourceAddFormState;
+  resetSourceAddForm: () => void;
   sourceGroupingMode: SourceGroupingMode;
   availableSeparateSourceSlots: number;
-  urlValue: string;
-  urlTitle: string;
   activeLayerId: string;
   globalSeconds: number;
   globalOrderRandomized: boolean;
@@ -106,14 +98,6 @@ type SourceRuntimeHandlersInput = {
   createId: () => string;
   setIsLoading: Dispatch<SetStateAction<boolean>>;
   setIsSourceOpen: Dispatch<SetStateAction<boolean>>;
-  setUrlValue: Dispatch<SetStateAction<string>>;
-  setUrlTitle: Dispatch<SetStateAction<string>>;
-  setRedditUrls: Dispatch<SetStateAction<string>>;
-  setRedditInputMode: Dispatch<SetStateAction<RedditInputMode>>;
-  setSubredditName: Dispatch<SetStateAction<string>>;
-  setRedditSort: Dispatch<SetStateAction<RedditListingSort>>;
-  setRedditTimeRange: Dispatch<SetStateAction<RedditTimeRange>>;
-  setRedditLimit: Dispatch<SetStateAction<number>>;
   setSessions: Dispatch<SetStateAction<FeedSession[]>>;
   setSelectedId: Dispatch<SetStateAction<string | null>>;
   setEditingSourceId: Dispatch<SetStateAction<string | null>>;
@@ -123,16 +107,10 @@ type SourceRuntimeHandlersInput = {
 };
 
 export function useSourceRuntimeHandlers({
-  redditInputMode,
-  subredditName,
-  redditSort,
-  redditTimeRange,
-  redditUrls,
-  redditLimit,
+  sourceAddForm,
+  resetSourceAddForm,
   sourceGroupingMode,
   availableSeparateSourceSlots,
-  urlValue,
-  urlTitle,
   activeLayerId,
   globalSeconds,
   globalOrderRandomized,
@@ -149,14 +127,6 @@ export function useSourceRuntimeHandlers({
   createId,
   setIsLoading,
   setIsSourceOpen,
-  setUrlValue,
-  setUrlTitle,
-  setRedditUrls,
-  setRedditInputMode,
-  setSubredditName,
-  setRedditSort,
-  setRedditTimeRange,
-  setRedditLimit,
   setSessions,
   setSelectedId,
   setEditingSourceId,
@@ -164,6 +134,17 @@ export function useSourceRuntimeHandlers({
   setPendingTemplateSlotId,
   setTemplateSlots,
 }: SourceRuntimeHandlersInput) {
+  const {
+    redditInputMode,
+    subredditName,
+    redditSort,
+    redditTimeRange,
+    redditUrls,
+    redditLimit,
+    urlValue,
+    urlTitle,
+  } = sourceAddForm;
+
   async function fetchRedditFeed() {
     setIsLoading(true);
     try {
@@ -309,7 +290,9 @@ export function useSourceRuntimeHandlers({
   ) {
     const input = event.target;
     const files = getUploadableFiles(Array.from(event.target.files ?? []));
-    const items = createLocalRuntimeItems(files);
+    const config = sessions.find((session) => session.id === id)?.sourceConfig;
+    const videoTimeRanges = reloadedVideoTimeRanges(files, config);
+    const items = createLocalRuntimeItems(files, videoTimeRanges);
     input.value = "";
 
     if (!items.length) return;
@@ -320,6 +303,7 @@ export function useSourceRuntimeHandlers({
         items,
         await cacheLocalFiles(localFileReferencesFromFiles(files)),
         files,
+        videoTimeRanges,
       );
     } catch (error) {
       updateSession(id, (current) => ({ ...current, isRuntimeLoading: false }));
@@ -442,15 +426,7 @@ export function useSourceRuntimeHandlers({
   }
 
   function resetSourceInputs() {
-    const next = defaultSourceAddFormState();
-    setUrlValue(next.urlValue);
-    setUrlTitle(next.urlTitle);
-    setRedditUrls(next.redditUrls);
-    setSubredditName(next.subredditName);
-    setRedditInputMode(next.redditInputMode);
-    setRedditSort(next.redditSort);
-    setRedditTimeRange(next.redditTimeRange);
-    setRedditLimit(next.redditLimit);
+    resetSourceAddForm();
   }
 
   function openEditSource(id: string) {
@@ -461,9 +437,13 @@ export function useSourceRuntimeHandlers({
     id: string,
     updater: (session: FeedSession) => FeedSession,
   ) {
+    // An async file or source edit can finish in a different tab with the same session ID.
+    const source = sessions.find((session) => session.id === id)?.sourceConfig;
     setSessions((current) =>
       current.map((session) =>
-        session.id === id ? updater(session) : session,
+        session.id === id && session.sourceConfig === source
+          ? updater(session)
+          : session,
       ),
     );
   }

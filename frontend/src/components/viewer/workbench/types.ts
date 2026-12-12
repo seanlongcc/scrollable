@@ -105,6 +105,7 @@ export const REDDIT_TIME_OPTIONS: Array<{
 ];
 
 export type FreeDragState = {
+  pointerId: number;
   id: string;
   targetType: "session" | "template-slot";
   mode: "move" | "resize";

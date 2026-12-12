@@ -261,7 +261,13 @@ test("free layout templates reopen as empty boxes", async ({
   await expect(page.getByAltText("test.webp")).toHaveCount(0);
 });
 
-test("warns before displaying provider page embeds", async ({ page }) => {
+test("warns before displaying provider page embeds", async ({
+  page,
+  isMobile,
+}) => {
+  await page.route("https://hitomi.la/**", (route) =>
+    route.fulfill({ contentType: "text/html", body: "<button>Play</button>" }),
+  );
   await page.route("**/api/url/resolve?**", async (route) => {
     await route.fulfill({
       status: 200,
@@ -300,6 +306,18 @@ test("warns before displaying provider page embeds", async ({ page }) => {
     "src",
     "https://hitomi.la/cg/sample-123.html",
   );
+
+  const select = page.getByRole("button", { name: "Select Hitomi" });
+  await select.click();
+  await expect(page.getByTestId("source-selected-outline")).toHaveCount(0);
+  const pane = page.locator("article");
+  if (isMobile) await pane.tap();
+  else await pane.click();
+  await expect(select).toHaveAttribute("aria-pressed", "true");
+  await page
+    .frameLocator("iframe[title=Hitomi]")
+    .getByRole("button", { name: "Play" })
+    .click();
 });
 
 test("keyboard and wheel move through runtime feed items", async ({
