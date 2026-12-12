@@ -1,6 +1,6 @@
 begin;
 
-select plan(25);
+select plan(27);
 
 select has_table('public', 'feed_configs', 'feed_configs exists');
 select has_table('public', 'share_links', 'share_links exists');
@@ -157,8 +157,6 @@ select is_empty(
   $$ with expected_privileges(table_name, role_name, privilege_name) as (
        values
          ('profiles', 'authenticated', 'SELECT'),
-         ('profiles', 'authenticated', 'INSERT'),
-         ('profiles', 'authenticated', 'UPDATE'),
          ('profiles', 'authenticated', 'DELETE'),
          ('profiles', 'service_role', 'SELECT'),
          ('profiles', 'service_role', 'INSERT'),
@@ -209,6 +207,21 @@ select is_empty(
        e.privilege_name
      ) $$,
   'Data API roles have explicit table privileges for exposed public tables'
+);
+
+select ok(
+  has_column_privilege('authenticated', 'public.profiles', 'id', 'INSERT')
+  and has_column_privilege('authenticated', 'public.profiles', 'display_name', 'INSERT')
+  and has_column_privilege('authenticated', 'public.profiles', 'display_name', 'UPDATE'),
+  'users can create their profile and change their display name'
+);
+
+select is_empty(
+  $$ select 1
+     from (values ('anon'), ('authenticated')) roles(role_name)
+     cross join (values ('is_admin'), ('cloud_quota_bytes')) fields(field_name)
+     where has_column_privilege(role_name, 'public.profiles', field_name, 'INSERT, UPDATE') $$,
+  'API clients cannot set or change profile permissions or quotas'
 );
 
 insert into auth.users (id, aud, role, email)
