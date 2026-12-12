@@ -10,6 +10,7 @@ import {
 import {
   applyRuntimeHydrationResults,
   fetchLocalRuntimeItemsForSource,
+  type RuntimeHydrationResult,
 } from "./runtime-sources";
 import type { FeedSession } from "./types";
 
@@ -128,28 +129,26 @@ export async function requestLocalCacheAccessAction({
     localRestoreStatus: undefined,
   }));
 
+  let result: Omit<RuntimeHydrationResult, "id">;
   try {
-    const result = await fetchLocalRuntimeItemsForSource({
+    result = await fetchLocalRuntimeItemsForSource({
       sourceConfig: session.sourceConfig,
       createLocalRuntimeItems,
       requestPermission: true,
     });
-
-    updateSession(
-      id,
-      (current) =>
-        applyRuntimeHydrationResults(current ? [current] : [], [
-          { id, ...result },
-        ])[0] ?? current,
-    );
   } catch (error) {
-    updateSession(id, (current) => ({
-      ...current,
-      isRuntimeLoading: false,
-      localRestoreStatus: "unavailable",
-    }));
+    result = { items: [], localRestoreStatus: "unavailable" };
     onError(error);
   }
+
+  updateSession(
+    id,
+    (current) =>
+      applyRuntimeHydrationResults(
+        [current],
+        [{ ...result, id, requestedSourceConfig: session.sourceConfig }],
+      )[0],
+  );
 }
 
 function pickerErrorResult(error: unknown): LocalPickerActionResult {

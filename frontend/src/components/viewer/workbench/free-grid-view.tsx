@@ -13,11 +13,7 @@ import type {
   FreeDragState,
   WorkspaceTemplateSlot,
 } from "./types";
-import {
-  activeIframeFallbackLimit,
-  isIframeUrlSession,
-  isVideoPointerTarget,
-} from "./helpers";
+import { activeIframeFallbackLimit, isIframeUrlSession } from "./helpers";
 import { SessionPane } from "./session-pane";
 import {
   sessionFinishVideoBeforeAdvance,
@@ -154,7 +150,7 @@ export function FreeGridView({
                   onPointerDown={(event) =>
                     beginFreeDrag(event, slot, "move", "template-slot")
                   }
-                  className="grid size-8 cursor-grab place-items-center rounded-lg border border-primary/50 bg-background/80 text-primary backdrop-blur active:cursor-grabbing"
+                  className="grid size-8 touch-none cursor-grab place-items-center rounded-lg border border-primary/50 bg-background/80 text-primary backdrop-blur active:cursor-grabbing"
                 >
                   <Move className="size-3" />
                 </button>
@@ -165,7 +161,7 @@ export function FreeGridView({
                   onPointerDown={(event) =>
                     beginFreeDrag(event, slot, "resize", "template-slot")
                   }
-                  className="grid size-8 cursor-se-resize place-items-center rounded-lg border border-primary/50 bg-background/80 text-primary backdrop-blur"
+                  className="grid size-8 touch-none cursor-se-resize place-items-center rounded-lg border border-primary/50 bg-background/80 text-primary backdrop-blur"
                 >
                   <Scaling className="size-4" />
                 </button>
@@ -212,7 +208,7 @@ export function FreeGridView({
               key={session.id}
               data-testid={`free-cell-${session.id}`}
               className={cn(
-                "group/free relative min-h-0 rounded-2xl transition",
+                "group/free relative min-h-0 rounded-2xl transition md:@container/free",
                 freeDrag?.targetType === "session" &&
                   freeDrag.id === session.id &&
                   "z-40 scale-[1.01]",
@@ -231,16 +227,11 @@ export function FreeGridView({
                 }
                 setSelectedId(session.id);
               }}
-              onPointerDownCapture={(event) => {
-                if (session.id === selectedId) return;
-                if (isVideoPointerTarget(event.target))
-                  setSelectedId(session.id);
-              }}
             >
               {!hideUi ? (
                 <div
                   className={cn(
-                    "absolute right-2 bottom-2 z-30 hidden flex-col gap-1 transition-opacity duration-200 md:flex",
+                    "absolute top-2 left-2 z-30 hidden flex-col gap-1 transition-opacity duration-200 md:flex",
                     session.id !== selectedId &&
                       "opacity-0 group-hover/free:opacity-100 group-focus-within/free:opacity-100",
                   )}
@@ -252,7 +243,7 @@ export function FreeGridView({
                     onPointerDown={(event) =>
                       beginFreeDrag(event, session, "move")
                     }
-                    className="grid size-8 cursor-grab place-items-center rounded-lg border border-primary/50 bg-background/80 text-primary backdrop-blur active:cursor-grabbing"
+                    className="grid size-8 touch-none cursor-grab place-items-center rounded-lg border border-primary/50 bg-background/80 text-primary backdrop-blur active:cursor-grabbing"
                   >
                     <Move className="size-3" />
                   </button>
@@ -263,7 +254,7 @@ export function FreeGridView({
                     onPointerDown={(event) =>
                       beginFreeDrag(event, session, "resize")
                     }
-                    className="grid size-8 cursor-se-resize place-items-center rounded-lg border border-primary/50 bg-background/80 text-primary backdrop-blur"
+                    className="grid size-8 touch-none cursor-se-resize place-items-center rounded-lg border border-primary/50 bg-background/80 text-primary backdrop-blur"
                   >
                     <Scaling className="size-4" />
                   </button>

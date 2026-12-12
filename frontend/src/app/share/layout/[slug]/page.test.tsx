@@ -14,24 +14,31 @@ const mockGetSharedLayoutMetadata = vi.mocked(getSharedLayoutMetadataMock);
 
 describe("SharedLayoutPage", () => {
   it("lists saved source URLs and uses normal weight for shared page controls", async () => {
+    const session = {
+      title: "My source",
+      timerMode: "global" as const,
+      timerSeconds: 10,
+      fixedSlot: 0,
+      freeRect: { column: 1, row: 1, columnSpan: 4, rowSpan: 4 },
+    };
     mockGetSharedLayoutMetadata.mockResolvedValue({
       status: "ok",
       slug: "layout-share",
       layout: {
         id: "layout-1",
-        owner_id: "owner-1",
         name: "mango 2",
         layers: [],
-        active_layer_id: "layer-1",
-        layout_mode: "free",
-        fixed_columns: 2,
-        fixed_rows: 2,
-        global_timer_seconds: 15,
-        metadata_bytes: 1536,
+        activeLayerId: "layer-1",
+        layoutMode: "free",
+        fixedGrid: { columns: 2, rows: 2 },
+        globalTimerSeconds: 15,
         sessions: [
           {
+            ...session,
+            id: "reddit",
             sourceConfig: {
               kind: "reddit",
+              allowNsfw: false,
               urls: [
                 "https://www.reddit.com/r/pics/top/?t=week",
                 "https://www.reddit.com/r/aww/comments/example/post/",
@@ -39,22 +46,26 @@ describe("SharedLayoutPage", () => {
             },
           },
           {
+            ...session,
+            id: "url",
             sourceConfig: {
               kind: "url",
               url: "https://example.com/gallery",
             },
           },
           {
+            ...session,
+            id: "local",
             sourceConfig: {
               kind: "local",
               fileCount: 3,
             },
           },
         ],
-        template_slots: [],
-        created_at: "2026-05-02T00:00:00.000Z",
-        updated_at: "2026-05-02T00:00:00.000Z",
+        templateSlots: [],
+        updatedAt: "2026-05-02T00:00:00.000Z",
       },
+      metadataBytes: 1536,
       summary: {
         sourceCount: 3,
         boxCount: 3,

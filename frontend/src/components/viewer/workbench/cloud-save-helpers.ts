@@ -1,25 +1,27 @@
-import { limitLayoutName } from "./helpers";
+import {
+  layoutNameWithSuffix,
+  limitLayoutName,
+  normalizeLayoutName,
+} from "./workspace-name-helpers";
 import type { SerializedWorkspaceTemplate } from "./types";
 
 export function uniqueTemplateCopyName(
   baseName: string,
   templates: Record<string, SerializedWorkspaceTemplate>,
 ) {
-  const normalized = (name: string) =>
-    name.trim().replace(/\s+/g, " ").toLocaleLowerCase();
   const base = limitLayoutName(baseName.trim() || "Template");
   const used = new Set(
-    Object.values(templates).map((template) => normalized(template.name)),
+    Object.values(templates).map((template) =>
+      normalizeLayoutName(template.name),
+    ),
   );
 
-  if (!used.has(normalized(base))) return base;
+  if (!used.has(normalizeLayoutName(base))) return base;
 
-  let index = 1;
-  while (used.has(normalized(limitLayoutName(`${base} copy ${index}`)))) {
-    index += 1;
+  for (let index = 1; ; index += 1) {
+    const name = layoutNameWithSuffix(base, ` copy ${index}`);
+    if (!used.has(normalizeLayoutName(name))) return name;
   }
-
-  return limitLayoutName(`${base} copy ${index}`);
 }
 
 export function safeFileName(name: string) {

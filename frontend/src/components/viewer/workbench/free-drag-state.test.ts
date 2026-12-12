@@ -94,6 +94,7 @@ function dragState(overrides: Partial<FreeDragState> = {}): FreeDragState {
 
   return {
     id: "drag-1",
+    pointerId: 1,
     targetType: "session",
     mode: "move",
     startX: 0,

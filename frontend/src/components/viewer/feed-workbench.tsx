@@ -610,31 +610,8 @@ export function FeedWorkbench({
     setCloudShareTarget: setCloudShareTargetWithOverlay,
   });
 
-  useSharedViewerUrlActions({
-    activeWorkspaceId,
-    workspaceName,
-    layers,
-    activeLayerId,
-    layoutMode,
-    fixedGrid,
-    globalSeconds,
-    sessions,
-    templateSlots,
-    workspaceTabs,
-    workspaceStates,
-    savedWorkspaces,
-    savedTemplates,
-    createId,
-    applyWorkspaceSnapshot,
-    setWorkspaceTabs,
-    setWorkspaceStates,
-    setActiveWorkspaceId,
-    setSavedWorkspaces,
-    setSavedTemplates,
-  });
-
   const activeKeyboardSessionId = maximizedId ?? selected?.id ?? null;
-  useFeedWorkbenchEffects({
+  const workspaceReady = useFeedWorkbenchEffects({
     accountStatus: account.status,
     activeKeyboardSessionId,
     activeLayerId,
@@ -666,6 +643,30 @@ export function FeedWorkbench({
     setWorkspaceTabs,
     updateFreeDrag,
     visibleFixedCells,
+  });
+
+  useSharedViewerUrlActions({
+    workspaceReady,
+    activeWorkspaceId,
+    workspaceName,
+    layers,
+    activeLayerId,
+    layoutMode,
+    fixedGrid,
+    globalSeconds,
+    sessions,
+    templateSlots,
+    workspaceTabs,
+    workspaceStates,
+    savedWorkspaces,
+    savedTemplates,
+    createId,
+    applyWorkspaceSnapshot,
+    setWorkspaceTabs,
+    setWorkspaceStates,
+    setActiveWorkspaceId,
+    setSavedWorkspaces,
+    setSavedTemplates,
   });
 
   const isAnySheetOpen =

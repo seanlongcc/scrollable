@@ -9,7 +9,7 @@ export function isKeyboardEditingTarget(target: EventTarget | null) {
 
   return Boolean(
     target.closest(
-      "input, textarea, select, button, a, [contenteditable=true]",
+      "input, textarea, select, button, a, [contenteditable=true], video[controls], audio[controls]",
     ),
   );
 }

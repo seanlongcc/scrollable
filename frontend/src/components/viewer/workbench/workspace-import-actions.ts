@@ -1,6 +1,7 @@
 import type { Dispatch, SetStateAction } from "react";
 
 import { toast } from "@/lib/toast";
+import { decodeWorkspace } from "@/lib/viewer/workspaces";
 import {
   layoutWithLocalSourcesAsEmptyBoxes,
   workspaceHasLocalSources,
@@ -52,15 +53,16 @@ export function importCurrentWorkspaceJsonFile({
     try {
       const parsed = JSON.parse(await file.text()) as {
         type?: string;
-        item?: SerializedWorkspace;
+        item?: unknown;
       };
-      if (parsed.type !== "scrollable.layout.v1" || !parsed.item) {
+      const workspace = decodeWorkspace(parsed.item);
+      if (parsed.type !== "scrollable.layout.v1" || !workspace) {
         toast.error("Import a layout JSON for Workspace.");
         return;
       }
 
-      const hasLocalSources = workspaceHasLocalSources(parsed.item);
-      const imported = layoutWithLocalSourcesAsEmptyBoxes(parsed.item);
+      const hasLocalSources = workspaceHasLocalSources(workspace);
+      const imported = layoutWithLocalSourcesAsEmptyBoxes(workspace);
       const name = limitLayoutName(
         imported.name || workspaceName || "Imported layout",
       );

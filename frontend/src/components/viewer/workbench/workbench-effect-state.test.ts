@@ -4,8 +4,24 @@ import { createTimerState } from "@/lib/viewer/timer";
 import {
   advanceSessionTimers,
   hasActiveSessionTimers,
+  keyboardTimerMoveDirection,
 } from "./workbench-effect-state";
 import type { FeedSession } from "./types";
+
+describe("keyboardTimerMoveDirection", () => {
+  it.each(["video", "audio"] as const)(
+    "leaves arrow keys with focused %s controls",
+    (tag) => {
+      const player = document.createElement(tag);
+      player.controls = true;
+      const event = new KeyboardEvent("keydown", { key: "ArrowRight" });
+      player.dispatchEvent(event);
+      expect(keyboardTimerMoveDirection(event)).toBeNull();
+      player.controls = false;
+      expect(keyboardTimerMoveDirection(event)).toBe(1);
+    },
+  );
+});
 
 describe("hasActiveSessionTimers", () => {
   it("detects only timers that can advance", () => {

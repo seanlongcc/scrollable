@@ -301,6 +301,8 @@ export function FeedViewPane({
       }
 
       event.stopPropagation();
+      if (event.target instanceof HTMLMediaElement && event.target.controls)
+        return;
       (onToggleSelect ?? onSelect)?.();
     },
     [onSelect, onToggleSelect],
@@ -372,7 +374,10 @@ export function FeedViewPane({
             <div
               key={`incoming:${currentMediaFrame.key}`}
               data-media-layer="incoming"
-              className="feed-media-transition-incoming absolute inset-0"
+              className={cn(
+                "feed-media-transition-incoming absolute inset-0",
+                !showMediaControls && "[&_video]:pointer-events-none",
+              )}
             >
               <MediaRenderer
                 media={currentMediaFrame.media}

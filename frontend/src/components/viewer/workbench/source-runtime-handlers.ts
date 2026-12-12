@@ -55,6 +55,7 @@ import {
   getUploadableFiles,
   localFileReferencesFromFiles,
   prepareLocalByteCacheBatch,
+  reloadedVideoTimeRanges,
   type LocalCacheFilesOptions,
 } from "./local-sources";
 import {
@@ -289,7 +290,9 @@ export function useSourceRuntimeHandlers({
   ) {
     const input = event.target;
     const files = getUploadableFiles(Array.from(event.target.files ?? []));
-    const items = createLocalRuntimeItems(files);
+    const config = sessions.find((session) => session.id === id)?.sourceConfig;
+    const videoTimeRanges = reloadedVideoTimeRanges(files, config);
+    const items = createLocalRuntimeItems(files, videoTimeRanges);
     input.value = "";
 
     if (!items.length) return;
@@ -300,6 +303,7 @@ export function useSourceRuntimeHandlers({
         items,
         await cacheLocalFiles(localFileReferencesFromFiles(files)),
         files,
+        videoTimeRanges,
       );
     } catch (error) {
       updateSession(id, (current) => ({ ...current, isRuntimeLoading: false }));
@@ -433,9 +437,13 @@ export function useSourceRuntimeHandlers({
     id: string,
     updater: (session: FeedSession) => FeedSession,
   ) {
+    // An async file or source edit can finish in a different tab with the same session ID.
+    const source = sessions.find((session) => session.id === id)?.sourceConfig;
     setSessions((current) =>
       current.map((session) =>
-        session.id === id ? updater(session) : session,
+        session.id === id && session.sourceConfig === source
+          ? updater(session)
+          : session,
       ),
     );
   }

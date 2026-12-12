@@ -310,6 +310,18 @@ function localCacheStorageFullStatus(
   return { label: "Local cache: storage full" };
 }
 
+export function reloadedVideoTimeRanges(
+  files: File[],
+  config: PersistedSourceConfig | undefined,
+) {
+  if (config?.kind !== "local" || !config.videoTimeRanges) return;
+
+  const ranges = Object.entries(config.videoTimeRanges).filter(([index]) =>
+    files[Number(index)]?.type.startsWith("video/"),
+  );
+  return ranges.length ? Object.fromEntries(ranges) : undefined;
+}
+
 export function createLocalRuntimeItems(
   files: File[],
   registryRef: { current: LocalObjectUrlRegistry | null },

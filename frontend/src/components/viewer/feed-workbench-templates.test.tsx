@@ -256,7 +256,7 @@ describe("FeedWorkbench workspace templates", () => {
         screen.getByRole("button", { name: "Move source box 1" }),
         { clientX: 0, clientY: 0 },
       );
-      fireEvent.pointerMove(window, { clientX: 100, clientY: 100 });
+      fireEvent.pointerMove(window, { buttons: 1, clientX: 100, clientY: 100 });
 
       await waitFor(() =>
         expect(firstBox).toHaveStyle({
@@ -265,7 +265,7 @@ describe("FeedWorkbench workspace templates", () => {
         }),
       );
 
-      fireEvent.pointerUp(window);
+      fireEvent.pointerUp(window, { clientX: 100, clientY: 100 });
 
       const secondBox = screen.getByTestId(
         "template-slot-blank-workspace:slot-2",
@@ -274,7 +274,7 @@ describe("FeedWorkbench workspace templates", () => {
         screen.getByRole("button", { name: "Resize source box 2" }),
         { clientX: 0, clientY: 0 },
       );
-      fireEvent.pointerMove(window, { clientX: 100, clientY: 0 });
+      fireEvent.pointerMove(window, { buttons: 1, clientX: 100, clientY: 0 });
 
       await waitFor(() =>
         expect(secondBox).toHaveStyle({
@@ -283,51 +283,57 @@ describe("FeedWorkbench workspace templates", () => {
         }),
       );
 
-      fireEvent.pointerUp(window);
+      fireEvent.pointerUp(window, { clientX: 100, clientY: 0 });
     } finally {
       restoreBounds();
     }
   });
 
-  it("stops moving template boxes when the drag pointer is canceled", async () => {
-    const restoreBounds = stubGridBounds();
-    stubRandomUuids(["blank-workspace", "opened-template"]);
-    writeWorkspaceTemplateStoreForTest({
-      templates: [savedWorkspaceTemplate()],
-    });
-
-    render(<FeedWorkbench />);
-
-    try {
-      await openSavedTemplates(userEvent.setup(), ["Poster wall"]);
-
-      const firstBox = screen.getByTestId(
-        "template-slot-blank-workspace:slot-1",
-      );
-      fireEvent.pointerDown(
-        screen.getByRole("button", { name: "Move source box 1" }),
-        { clientX: 0, clientY: 0 },
-      );
-      fireEvent.pointerMove(window, { clientX: 100, clientY: 100 });
-
-      await waitFor(() =>
-        expect(firstBox).toHaveStyle({
-          gridColumn: "2 / span 4",
-          gridRow: "2 / span 4",
-        }),
-      );
-
-      fireEvent.pointerCancel(window);
-      fireEvent.pointerMove(window, { clientX: 300, clientY: 300 });
-
-      expect(firstBox).not.toHaveStyle({
-        gridColumn: "4 / span 4",
-        gridRow: "4 / span 4",
+  it.each(["missed release", "lost capture", "cancel"])(
+    "ends the owning pointer's drag after %s",
+    async (reason) => {
+      const restoreBounds = stubGridBounds();
+      stubRandomUuids(["blank-workspace", "opened-template"]);
+      writeWorkspaceTemplateStoreForTest({
+        templates: [savedWorkspaceTemplate()],
       });
-    } finally {
-      restoreBounds();
-    }
-  });
+      render(<FeedWorkbench />);
+
+      try {
+        await openSavedTemplates(userEvent.setup(), ["Poster wall"]);
+        const box = screen.getByTestId("template-slot-blank-workspace:slot-1");
+        const handle = screen.getByRole("button", {
+          name: "Move source box 1",
+        });
+        const primary = { pointerId: 7, pointerType: "mouse" };
+        fireEvent.pointerDown(handle, { ...primary, buttons: 1 });
+        fireEvent.pointerMove(window, {
+          pointerId: 8,
+          buttons: 1,
+          clientY: 500,
+        });
+        expect(box).toHaveStyle({ gridRow: "1 / span 4" });
+        fireEvent.pointerUp(window, { pointerId: 8 });
+        fireEvent.pointerMove(window, { ...primary, buttons: 1, clientY: 100 });
+        expect(box).toHaveStyle({ gridRow: "2 / span 4" });
+
+        if (reason === "cancel") fireEvent.pointerCancel(window, primary);
+        if (reason === "lost capture")
+          fireEvent.lostPointerCapture(handle, primary);
+        if (reason === "missed release") {
+          fireEvent.pointerMove(window, {
+            ...primary,
+            buttons: 0,
+            clientY: 600,
+          });
+        }
+        fireEvent.pointerMove(window, { ...primary, buttons: 1, clientY: 300 });
+        expect(box).toHaveStyle({ gridRow: "2 / span 4" });
+      } finally {
+        restoreBounds();
+      }
+    },
+  );
 
   it("fills and restores template boxes when sources are added and removed", async () => {
     stubRuntimeFetch();

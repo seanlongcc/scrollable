@@ -9,11 +9,7 @@ import {
   type TimerMode,
 } from "@/lib/viewer/timer";
 import type { FeedSession } from "./types";
-import {
-  activeIframeFallbackLimit,
-  isIframeUrlSession,
-  isVideoPointerTarget,
-} from "./helpers";
+import { activeIframeFallbackLimit, isIframeUrlSession } from "./helpers";
 import { SessionPane } from "./session-pane";
 import {
   sessionFinishVideoBeforeAdvance,
@@ -131,10 +127,6 @@ export function FixedGridView({
                 return;
               }
               setSelectedId(session.id);
-            }}
-            onPointerDownCapture={(event) => {
-              if (!session || session.id === selectedId) return;
-              if (isVideoPointerTarget(event.target)) setSelectedId(session.id);
             }}
           >
             {session ? (

@@ -3,14 +3,17 @@ import {
   type RefObject,
   type SetStateAction,
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useRef,
+  useState,
 } from "react";
 
 import type { LocalObjectUrlRegistry } from "@/lib/local-uploads/object-urls";
 import { createLazySupabaseBrowserClient } from "@/lib/supabase/browser-lazy";
 import { getSupabaseEnv } from "@/lib/supabase/env";
 import { toast } from "@/lib/toast";
+import { nextFreeDragRect } from "./free-drag-state";
 import { accountStateFromUser } from "./account-actions";
 import type { CloudUsageState, SaveTarget } from "./cloud-save-state";
 import { writeStoredSaveTarget } from "./cloud-save-state";
@@ -128,7 +131,7 @@ export function useFeedWorkbenchEffects({
     setCloudUsage,
     setCloudWorkspaces,
   });
-  useWorkspaceBootstrap({
+  const workspaceReady = useWorkspaceBootstrap({
     applyWorkspaceSnapshot,
     initialWorkspace,
     setActiveWorkspaceId,
@@ -161,6 +164,7 @@ export function useFeedWorkbenchEffects({
     isUiHidden,
     setIsUiRevealVisible,
   });
+  return workspaceReady;
 }
 
 function useObjectUrlCleanup(
@@ -321,10 +325,12 @@ function useWorkspaceBootstrap({
   >;
   setWorkspaceTabs: Dispatch<SetStateAction<WorkspaceTab[]>>;
 }) {
+  const [ready, setReady] = useState(false);
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
       const bootstrap = restoreWorkspaceBootstrap(initialWorkspace);
 
+      setReady(true);
       setSavedTemplates(bootstrap.savedTemplates);
       if (
         !bootstrap.savedWorkspaces ||
@@ -351,6 +357,7 @@ function useWorkspaceBootstrap({
     // localStorage workspace bootstrap is intentionally one-shot on mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  return ready;
 }
 
 function useSessionTimerAdvancement({
@@ -405,48 +412,51 @@ function useFreeDragPointerTracking({
   freeDrag: FreeDragState | null;
   updateFreeDrag: (event: PointerEvent, drag: FreeDragState) => void;
 }) {
-  const latestFreeDragRef = useRef(freeDrag);
-  const activeDragKey = freeDrag
-    ? `${freeDrag.targetType}:${freeDrag.id}:${freeDrag.mode}`
-    : null;
+  const pointerId = freeDrag?.pointerId;
+  const move = useEffectEvent((event: PointerEvent) => {
+    if (freeDrag) updateFreeDrag(event, freeDrag);
+  });
+  const commit = useEffectEvent((release?: PointerEvent) => {
+    if (!freeDrag) return;
+    const currentRect = release
+      ? nextFreeDragRect({
+          drag: freeDrag,
+          clientX: release.clientX,
+          clientY: release.clientY,
+        })
+      : freeDrag.currentRect;
+    commitFreeDrag({ ...freeDrag, currentRect });
+  });
 
   useLayoutEffect(() => {
-    latestFreeDragRef.current = freeDrag;
-  }, [freeDrag]);
+    if (pointerId === undefined) return;
+    const listeners = new AbortController();
+    const options = { signal: listeners.signal, capture: true };
 
-  useEffect(() => {
-    if (!freeDrag) return;
-    const drag = freeDrag;
-
-    function onPointerMove(event: PointerEvent) {
-      updateFreeDrag(event, drag);
+    function finish() {
+      listeners.abort();
+      commit();
     }
 
-    let isFinished = false;
-
-    function finishDrag() {
-      if (isFinished) return;
-      isFinished = true;
-      window.removeEventListener("pointermove", onPointerMove);
-      commitFreeDrag(latestFreeDragRef.current ?? drag);
+    function onPointer(event: PointerEvent) {
+      if (event.pointerId !== pointerId) return;
+      if (event.type === "pointermove" && (event.buttons & 1) !== 0) {
+        move(event);
+        return;
+      }
+      // A buttonless move can be the first event after a release outside the window.
+      listeners.abort();
+      commit(event.type === "pointerup" ? event : undefined);
     }
 
-    window.addEventListener("pointermove", onPointerMove);
-    window.addEventListener("pointerup", finishDrag);
-    window.addEventListener("pointercancel", finishDrag);
-    window.addEventListener("blur", finishDrag);
-    window.addEventListener("contextmenu", finishDrag);
-
-    return () => {
-      window.removeEventListener("pointermove", onPointerMove);
-      window.removeEventListener("pointerup", finishDrag);
-      window.removeEventListener("pointercancel", finishDrag);
-      window.removeEventListener("blur", finishDrag);
-      window.removeEventListener("contextmenu", finishDrag);
-    };
-    // Free drag installs pointer listeners only while a drag is active.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeDragKey]);
+    window.addEventListener("pointermove", onPointer, options);
+    window.addEventListener("pointerup", onPointer, options);
+    window.addEventListener("pointercancel", onPointer, options);
+    window.addEventListener("lostpointercapture", onPointer, options);
+    window.addEventListener("blur", finish, { signal: listeners.signal });
+    window.addEventListener("contextmenu", finish, options);
+    return () => listeners.abort();
+  }, [pointerId]);
 }
 
 function useHiddenUiEscape({
@@ -483,21 +493,26 @@ function useVisibleUrlHydration({
   sessions: FeedSession[];
   visibleFixedCells: number;
 }) {
+  const pending = useRef(new WeakSet<FeedSession["sourceConfig"]>());
+  const hydrate = useEffectEvent(hydrateRuntimeItems);
+
   useEffect(() => {
-    const visibleUnresolvedUrlSessions = visibleUrlRuntimeHydrationCandidates({
+    const requests = pending.current;
+    const candidates = visibleUrlRuntimeHydrationCandidates({
       sessions,
       visibility: {
         activeLayerId,
         layoutMode,
         visibleFixedCells,
       },
+    }).filter(({ sourceConfig }) => !requests.has(sourceConfig));
+
+    if (!candidates.length) return;
+
+    for (const { sourceConfig } of candidates) requests.add(sourceConfig);
+    void hydrate(candidates).finally(() => {
+      for (const { sourceConfig } of candidates) requests.delete(sourceConfig);
     });
-
-    if (!visibleUnresolvedUrlSessions.length) return;
-
-    void hydrateRuntimeItems(visibleUnresolvedUrlSessions);
-    // URL hydration is intentionally tied to visibility state.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeLayerId, layoutMode, visibleFixedCells, sessions]);
 }
 

@@ -1,8 +1,13 @@
 import type { Dispatch, SetStateAction } from "react";
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent } from "react";
 
 import { toast } from "@/lib/toast";
 import type { FixedGrid } from "@/lib/viewer/layout";
+import {
+  decodeWorkspace,
+  decodeWorkspaceTemplate,
+  layoutWithLocalSourcesAsEmptyBoxes,
+} from "@/lib/viewer/workspaces";
 import { uniqueTemplateCopyName } from "./cloud-save-helpers";
 import { uniqueWorkspaceName, workspaceFromTemplate } from "./helpers";
 import type {
@@ -23,6 +28,7 @@ import {
 } from "./workspace-state";
 
 type SharedViewerUrlActionsInput = {
+  workspaceReady: boolean;
   activeWorkspaceId: string;
   workspaceName: string;
   layers: WorkspaceLayer[];
@@ -52,6 +58,7 @@ type SharedViewerUrlActionsInput = {
 };
 
 export function useSharedViewerUrlActions({
+  workspaceReady,
   activeWorkspaceId,
   workspaceName,
   layers,
@@ -73,147 +80,116 @@ export function useSharedViewerUrlActions({
   setSavedWorkspaces,
   setSavedTemplates,
 }: SharedViewerUrlActionsInput) {
-  const handledRef = useRef(false);
+  function openWorkspace(
+    workspace: RuntimeWorkspace,
+    saved: Record<string, SerializedWorkspace>,
+  ) {
+    const current = createCurrentWorkspaceState({
+      activeWorkspaceId,
+      name: workspaceName,
+      layers,
+      activeLayerId,
+      layoutMode,
+      fixedGrid,
+      globalSeconds,
+      sessions,
+      templateSlots,
+    });
+    const nextTabs = [
+      ...workspaceTabs,
+      { id: workspace.id, name: workspace.name },
+    ];
+    setWorkspaceTabs(nextTabs);
+    setWorkspaceStates({
+      ...workspaceStates,
+      [activeWorkspaceId]: current,
+      [workspace.id]: workspace,
+    });
+    setActiveWorkspaceId(workspace.id);
+    writeWorkspaceSessionStore(nextTabs, workspace.id, saved);
+    applyWorkspaceSnapshot(workspace);
+  }
 
-  useEffect(() => {
-    if (handledRef.current) return;
-    handledRef.current = true;
-
-    const params = new URLSearchParams(window.location.search);
-    const openLayoutSlug = params.get("openLayout");
-    const importLayoutSlug = params.get("importLayout");
-    const openTemplateSlug = params.get("openTemplate");
-    const importTemplateSlug = params.get("importTemplate");
-
-    if (openLayoutSlug || importLayoutSlug) {
-      void openSharedLayout(
-        openLayoutSlug ?? importLayoutSlug!,
-        Boolean(importLayoutSlug),
-      );
-      return;
-    }
-
-    if (openTemplateSlug || importTemplateSlug) {
-      void openSharedTemplate(
-        openTemplateSlug ?? importTemplateSlug!,
-        Boolean(importTemplateSlug),
-      );
-    }
-
-    async function openSharedLayout(slug: string, shouldImport: boolean) {
-      const response = await fetch(`/api/share/layout/${slug}`);
-      if (!response.ok) {
-        toast.error("Shared layout is unavailable.");
-        return;
-      }
-
-      const payload = (await response.json()) as {
-        workspace?: SerializedWorkspace;
-      };
-      if (!payload.workspace) return;
-
+  const openSharedLayout = useEffectEvent(
+    (layout: SerializedWorkspace, shouldImport: boolean) => {
       const copy = {
-        ...payload.workspace,
+        ...layoutWithLocalSourcesAsEmptyBoxes(layout),
         id: createId(),
-        name: uniqueWorkspaceName(
-          payload.workspace.name,
-          workspaceTabs,
-          savedWorkspaces,
-        ),
+        name: uniqueWorkspaceName(layout.name, workspaceTabs, savedWorkspaces),
         updatedAt: new Date().toISOString(),
       };
-      const workspace: RuntimeWorkspace = {
-        ...copy,
-        templateSlots: copy.templateSlots ?? [],
-      };
-      const current = createCurrentWorkspaceState({
-        activeWorkspaceId,
-        name: workspaceName,
-        layers,
-        activeLayerId,
-        layoutMode,
-        fixedGrid,
-        globalSeconds,
-        sessions,
-        templateSlots,
-      });
-      const nextTabs = [...workspaceTabs, { id: copy.id, name: copy.name }];
-      const nextStates = {
-        ...workspaceStates,
-        [activeWorkspaceId]: current,
-        [copy.id]: workspace,
-      };
-
-      setWorkspaceTabs(nextTabs);
-      setWorkspaceStates(nextStates);
-      setActiveWorkspaceId(copy.id);
+      const nextSaved = shouldImport
+        ? { ...savedWorkspaces, [copy.id]: copy }
+        : savedWorkspaces;
       if (shouldImport) {
-        const nextSaved = { ...savedWorkspaces, [copy.id]: copy };
-        setSavedWorkspaces(nextSaved);
         writeWorkspaceStore(nextSaved, copy.id);
+        setSavedWorkspaces(nextSaved);
       }
-      writeWorkspaceSessionStore(nextTabs, copy.id, {
-        ...savedWorkspaces,
-        ...(shouldImport ? { [copy.id]: copy } : {}),
-      });
-      applyWorkspaceSnapshot(workspace);
+      openWorkspace(
+        { ...copy, templateSlots: copy.templateSlots ?? [] },
+        nextSaved,
+      );
       toast.success(
         shouldImport ? "Imported shared layout" : "Opened shared layout",
       );
-    }
+    },
+  );
 
-    async function openSharedTemplate(slug: string, shouldImport: boolean) {
-      const response = await fetch(`/api/share/template/${slug}`);
-      if (!response.ok) {
-        toast.error("Shared template is unavailable.");
-        return;
-      }
-
-      const payload = (await response.json()) as {
-        template?: SerializedWorkspaceTemplate;
-      };
-      if (!payload.template) return;
-
+  const openSharedTemplate = useEffectEvent(
+    (shared: SerializedWorkspaceTemplate, shouldImport: boolean) => {
       const template = {
-        ...payload.template,
+        ...shared,
         id: createId(),
-        name: uniqueTemplateCopyName(payload.template.name, savedTemplates),
+        name: uniqueTemplateCopyName(shared.name, savedTemplates),
         updatedAt: new Date().toISOString(),
       };
-      const nextId = createId();
-      const workspace = workspaceFromTemplate(template, nextId, template.name);
-      const current = createCurrentWorkspaceState({
-        activeWorkspaceId,
-        name: workspaceName,
-        layers,
-        activeLayerId,
-        layoutMode,
-        fixedGrid,
-        globalSeconds,
-        sessions,
-        templateSlots,
-      });
-      const nextTabs = [...workspaceTabs, { id: nextId, name: workspace.name }];
-
-      setWorkspaceTabs(nextTabs);
-      setWorkspaceStates({
-        ...workspaceStates,
-        [activeWorkspaceId]: current,
-        [nextId]: workspace,
-      });
-      setActiveWorkspaceId(nextId);
       if (shouldImport) {
         const nextTemplates = { ...savedTemplates, [template.id]: template };
-        setSavedTemplates(nextTemplates);
         writeWorkspaceTemplateStore(nextTemplates);
+        setSavedTemplates(nextTemplates);
       }
-      writeWorkspaceSessionStore(nextTabs, nextId, savedWorkspaces);
-      applyWorkspaceSnapshot(workspace);
+      openWorkspace(
+        workspaceFromTemplate(template, createId(), template.name),
+        savedWorkspaces,
+      );
       toast.success(
         shouldImport ? "Imported shared template" : "Opened shared template",
       );
+    },
+  );
+
+  useEffect(() => {
+    if (!workspaceReady) return;
+    const params = new URLSearchParams(window.location.search);
+    const layout = params.get("openLayout") || params.get("importLayout");
+    const slug =
+      layout || params.get("openTemplate") || params.get("importTemplate");
+    if (!slug) return;
+
+    const kind = layout ? "layout" : "template";
+    let cancelled = false;
+    async function loadSharedItem(slug: string) {
+      const response = await fetch(
+        `/api/share/${kind}/${encodeURIComponent(slug)}`,
+      );
+      if (!response.ok) throw new Error("Unavailable");
+      const payload = await response.json();
+      if (cancelled) return;
+      if (kind === "layout") {
+        const workspace = decodeWorkspace(payload.workspace);
+        if (!workspace) throw new Error("Invalid layout");
+        openSharedLayout(workspace, Boolean(params.get("importLayout")));
+      } else {
+        const template = decodeWorkspaceTemplate(payload.template);
+        if (!template) throw new Error("Invalid template");
+        openSharedTemplate(template, Boolean(params.get("importTemplate")));
+      }
     }
-    // Shared URL import should run once with initial workbench state.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    void loadSharedItem(slug).catch(() => {
+      if (!cancelled) toast.error(`Shared ${kind} is unavailable.`);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [workspaceReady]);
 }
